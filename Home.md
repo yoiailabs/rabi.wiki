@@ -9,7 +9,7 @@
 **Phantom** is a powerful CLI tool for managing Git worktrees with an elegant, developer-friendly interface. Built with TypeScript and modern Node.js, it provides a streamlined workflow for parallel development, making it easy to work on multiple features, bug fixes, and code reviews simultaneously.
 
 ### Key Technical Features
-- **Zero Runtime Dependencies** - Lightweight and fast execution
+- **Minimal Runtime Dependencies** - Core packages have zero dependencies, integration packages use minimal essential dependencies
 - **TypeScript** - Type-safe codebase with modern ES modules
 - **Monorepo Architecture** - Modular packages for better maintainability
 - **AI Integration** - MCP (Model Context Protocol) support for AI assistants
@@ -19,37 +19,43 @@
 - **Comprehensive Testing** - Unit tests with native Node.js test runner
 - **Modern Tooling** - esbuild for fast builds, Biome for code quality
 
-## Quick Navigation
+## Documentation
 
-### Getting Started
-- [Development Setup](https://github.com/aku11i/phantom/wiki/Getting-Started-Development-Setup) - Set up your development environment
-- [Quick Start](https://github.com/aku11i/phantom/wiki/Getting-Started-Quick-Start) - Get running in 5 minutes
-- [Architecture Overview](https://github.com/aku11i/phantom/wiki/Getting-Started-Architecture-Overview) - High-level system design
-- [Core Concepts](https://github.com/aku11i/phantom/wiki/Getting-Started-Core-Concepts) - Essential concepts and terminology
-- [Configuration Guide](https://github.com/aku11i/phantom/wiki/Configuration-Guide) - Configure phantom behavior
+### 🚀 Getting Started
+**[Getting Started](Getting-Started.md)** - Complete guide from installation to advanced usage
+- Installation and setup
+- Core concepts and terminology  
+- Basic commands and workflows
+- Real-world examples
+- Development setup for contributors
 
-### Architecture
-- [Technology Stack](https://github.com/aku11i/phantom/wiki/Architecture-Technology-Stack) - Languages, frameworks, and tools
-- [System Design](https://github.com/aku11i/phantom/wiki/Architecture-System-Design) - Architecture patterns and principles
-- [Module Structure](https://github.com/aku11i/phantom/wiki/Architecture-Module-Structure) - Monorepo organization
-- [Data Flow](https://github.com/aku11i/phantom/wiki/Architecture-Data-Flow) - How data moves through the system
+### ⚙️ Configuration
+**[Configuration](Configuration.md)** - Customize phantom behavior with `phantom.config.json`
+- Worktree directory configuration
+- Automatic file copying
+- Post-create and pre-delete hooks
+- Project-specific workflows
 
-### Testing
-- [Testing Strategy](https://github.com/aku11i/phantom/wiki/Testing-Testing-Strategy) - Overall testing approach
-- [Unit Testing](https://github.com/aku11i/phantom/wiki/Testing-Unit-Testing) - Writing and running tests
+### 🐙 GitHub Integration  
+**[GitHub Integration](GitHub-Integration.md)** - Work seamlessly with GitHub PRs and issues
+- Direct PR/issue checkout
+- GitHub CLI integration
+- Review workflows
+- Team collaboration
 
-### Development Guides
-- [Local Development](https://github.com/aku11i/phantom/wiki/Development-Guides-Local-Development) - Running locally
-- [Debugging](https://github.com/aku11i/phantom/wiki/Development-Guides-Debugging) - Debugging techniques
-- [Code Styles](https://github.com/aku11i/phantom/wiki/Development-Guides-Code-Styles) - Coding conventions
+### 🤖 AI Integration
+**[AI Integration](AI-Integration.md)** - Enhance development with AI assistants
+- MCP (Model Context Protocol) setup
+- Claude Desktop and Cursor integration
+- AI-powered phantom management
+- Automated development workflows
 
-### Integrations
-- [GitHub Integration](https://github.com/aku11i/phantom/wiki/GitHub-Integration) - Working with GitHub PRs and issues
-- [MCP Integration](https://github.com/aku11i/phantom/wiki/MCP-Integration) - AI assistant support
-
-### Deployment
-- [Build Process](https://github.com/aku11i/phantom/wiki/Deployment-Build-Process) - How to build the project
-- [CI/CD](https://github.com/aku11i/phantom/wiki/Deployment-CI-CD) - Continuous integration and deployment
+### 🏗️ Architecture
+**[Architecture](Architecture.md)** - Technical overview and design principles
+- Technology stack and dependencies
+- Monorepo structure (7 packages)
+- Module relationships
+- Performance characteristics
 
 ## Developer Resources
 
@@ -89,10 +95,10 @@ phantom shell <name>
 phantom delete <name>
 
 # GitHub integration
-phantom github checkout <pr-number>  # Checkout PR/issue
+phantom github checkout <pr-or-issue-number>  # Checkout PR/issue
 
 # MCP server management
 phantom mcp start  # Start MCP server for AI assistants
 ```
 
-For detailed documentation, explore the sections above or check out the [Quick Start Guide](https://github.com/aku11i/phantom/wiki/Getting-Started-Quick-Start).
+For detailed documentation, explore the sections above or start with the [Getting Started Guide](Getting-Started.md).

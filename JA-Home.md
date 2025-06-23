@@ -9,7 +9,7 @@
 **Phantom**は、開発者に優しいエレガントなインターフェースを持つ、Git worktreeを管理するための強力なCLIツールです。TypeScriptとモダンなNode.jsで構築されており、並行開発のための効率的なワークフローを提供し、複数の機能、バグ修正、コードレビューを同時に作業することを容易にします。
 
 ### 主な技術的特徴
-- **ランタイム依存関係ゼロ** - 軽量で高速な実行
+- **最小限のランタイム依存関係** - コアパッケージは依存関係ゼロ、統合パッケージは必要最小限の依存関係のみ
 - **TypeScript** - モダンなESモジュールによる型安全なコードベース
 - **Monorepoアーキテクチャ** - より良い保守性のためのモジュラーパッケージ
 - **AI統合** - AIアシスタント向けMCP（Model Context Protocol）サポート
@@ -89,7 +89,7 @@ phantom shell <name>
 phantom delete <name>
 
 # GitHub統合
-phantom github checkout <pr-number>  # PR/issueをチェックアウト
+phantom github checkout <pr-or-issue-number>  # PR/issueをチェックアウト
 
 # MCPサーバー管理
 phantom mcp start  # AIアシスタント用MCPサーバーを起動
