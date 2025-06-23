@@ -19,37 +19,43 @@
 - **包括的なテスト** - ネイティブNode.jsテストランナーによるユニットテスト
 - **モダンなツール** - 高速ビルドのためのesbuild、コード品質のためのBiome
 
-## クイックナビゲーション
+## ドキュメント
 
-### はじめに
-- [開発環境のセットアップ](https://github.com/aku11i/phantom/wiki/JA-Getting-Started-Development-Setup) - 開発環境を設定する
-- [クイックスタート](https://github.com/aku11i/phantom/wiki/JA-Getting-Started-Quick-Start) - 5分で始める
-- [アーキテクチャ概要](https://github.com/aku11i/phantom/wiki/JA-Getting-Started-Architecture-Overview) - ハイレベルなシステム設計
-- [コアコンセプト](https://github.com/aku11i/phantom/wiki/JA-Getting-Started-Core-Concepts) - 必須の概念と用語
-- [設定ガイド](https://github.com/aku11i/phantom/wiki/JA-Configuration-Guide) - phantomの動作を設定
+### 🚀 はじめに
+**[はじめに](JA-Getting-Started.md)** - インストールから高度な使用法まで完全ガイド
+- インストールとセットアップ
+- コアコンセプトと用語
+- 基本コマンドとワークフロー
+- 実世界での例
+- 貢献者向け開発環境セットアップ
 
-### アーキテクチャ
-- [技術スタック](https://github.com/aku11i/phantom/wiki/JA-Architecture-Technology-Stack) - 言語、フレームワーク、ツール
-- [システム設計](https://github.com/aku11i/phantom/wiki/JA-Architecture-System-Design) - アーキテクチャパターンと原則
-- [モジュール構造](https://github.com/aku11i/phantom/wiki/JA-Architecture-Module-Structure) - Monorepo構成
-- [データフロー](https://github.com/aku11i/phantom/wiki/JA-Architecture-Data-Flow) - システム内でのデータの流れ
+### ⚙️ 設定
+**[設定](JA-Configuration.md)** - `phantom.config.json`でphantomの動作をカスタマイズ
+- Worktreeディレクトリ設定
+- 自動ファイルコピー
+- 作成後・削除前フック
+- プロジェクト固有ワークフロー
 
-### テスティング
-- [テスト戦略](https://github.com/aku11i/phantom/wiki/JA-Testing-Testing-Strategy) - 全体的なテストアプローチ
-- [ユニットテスト](https://github.com/aku11i/phantom/wiki/JA-Testing-Unit-Testing) - テストの作成と実行
+### 🐙 GitHub統合  
+**[GitHub統合](JA-GitHub-Integration.md)** - GitHub PRとissueとのシームレスな連携
+- 直接PR/issueチェックアウト
+- GitHub CLI統合
+- レビューワークフロー
+- チームコラボレーション
 
-### 開発ガイド
-- [ローカル開発](https://github.com/aku11i/phantom/wiki/JA-Development-Guides-Local-Development) - ローカルでの実行
-- [デバッグ](https://github.com/aku11i/phantom/wiki/JA-Development-Guides-Debugging) - デバッグテクニック
-- [コードスタイル](https://github.com/aku11i/phantom/wiki/JA-Development-Guides-Code-Styles) - コーディング規約
+### 🤖 AI統合
+**[AI統合](JA-AI-Integration.md)** - AIアシスタントで開発を強化
+- MCP（Model Context Protocol）セットアップ
+- Claude DesktopとCursor統合
+- AI支援phantom管理
+- 自動化された開発ワークフロー
 
-### 統合機能
-- [GitHub統合](https://github.com/aku11i/phantom/wiki/JA-GitHub-Integration) - GitHub PRとissueの操作
-- [MCP統合](https://github.com/aku11i/phantom/wiki/JA-MCP-Integration) - AIアシスタントサポート
-
-### デプロイメント
-- [ビルドプロセス](https://github.com/aku11i/phantom/wiki/JA-Deployment-Build-Process) - プロジェクトのビルド方法
-- [CI/CD](https://github.com/aku11i/phantom/wiki/JA-Deployment-CI-CD) - 継続的インテグレーションとデプロイメント
+### 🏗️ アーキテクチャ
+**[アーキテクチャ](JA-Architecture.md)** - 技術概要と設計原則
+- 技術スタックと依存関係
+- Monorepo構造（7パッケージ）
+- モジュール関係
+- パフォーマンス特性
 
 ## 開発者リソース
 
@@ -95,4 +101,4 @@ phantom github checkout <pr-or-issue-number>  # PR/issueをチェックアウト
 phantom mcp start  # AIアシスタント用MCPサーバーを起動
 ```
 
-詳細なドキュメントについては、上記のセクションを探索するか、[クイックスタートガイド](https://github.com/aku11i/phantom/wiki/JA-Getting-Started-Quick-Start)をご覧ください。
+詳細なドキュメントについては、上記のセクションを探索するか、[はじめにガイド](JA-Getting-Started.md)をご覧ください。
