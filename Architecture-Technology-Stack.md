@@ -8,18 +8,18 @@ This document details the languages, frameworks, tools, and technologies used in
 
 #### TypeScript
 
-Source: [package.json#L48](https://github.com/aku11i/phantom/blob/main/package.json#L48)
-
-- **Version**: 5.8.0-dev (using native preview features)
+- **Version**: 5.8.3
 - **Target**: ES2023
 - **Module System**: ES Modules (ESM)
 - **Type Checking**: Strict mode enabled
+- **Experimental Features**: Native TypeScript execution via `--experimental-strip-types`
 
 Key TypeScript features used:
 - Strict null checks
 - Type inference
 - Union types for Result pattern
 - Module augmentation for testing
+- Zod integration for runtime validation
 
 #### Node.js
 
@@ -32,25 +32,34 @@ Source: [package.json#L36](https://github.com/aku11i/phantom/blob/main/package.j
   - Native module mocking
   - Child process management
 
-### Zero Runtime Dependencies
+### Minimal Runtime Dependencies
 
-Source: [package.json#L50](https://github.com/aku11i/phantom/blob/main/package.json#L50)
+Phantom maintains minimal runtime dependencies:
 
-Phantom has **no runtime dependencies**, which provides:
-- Faster installation
-- Smaller package size
+**Core Packages**: Zero runtime dependencies
+- `@aku11i/phantom-cli` - Zero deps
+- `@aku11i/phantom-core` - Zero deps
+- `@aku11i/phantom-git` - Zero deps
+- `@aku11i/phantom-process` - Zero deps
+- `@aku11i/phantom-shared` - Zero deps
+
+**Integration Packages**: Minimal necessary dependencies
+- `@aku11i/phantom-github` - `@octokit/rest`, `zod`
+- `@aku11i/phantom-mcp` - `@modelcontextprotocol/sdk`, `zod`
+
+This approach provides:
+- Fast installation for core functionality
+- Smaller base package size
 - Better security posture
-- Simplified deployment
+- Optional feature dependencies
 
 ## Build Tools
 
 ### esbuild
 
-Source: [build.ts](https://github.com/aku11i/phantom/blob/main/build.ts)
-
 - **Purpose**: Fast JavaScript/TypeScript bundler
-- **Version**: 0.24.2
-- **Usage**: Building the CLI executable
+- **Version**: 0.25.5
+- **Usage**: Building the CLI executable for distribution
 
 Build configuration:
 ```typescript
@@ -60,23 +69,24 @@ Build configuration:
   platform: "node",
   target: "node22",
   format: "esm",
-  sourcemap: true
+  sourcemap: true,
+  external: ["@aku11i/phantom-*"]  // Don't bundle workspace packages
 }
 ```
 
-### TypeScript Native Preview
+### Native TypeScript Execution
 
-Source: [package.json#L46](https://github.com/aku11i/phantom/blob/main/package.json#L46)
-
-- **Package**: `@typescript/native-preview`
-- **Purpose**: Access to experimental TypeScript features
-- **Benefits**: Latest language features and performance improvements
+- **Feature**: `--experimental-strip-types` flag
+- **Purpose**: Run TypeScript directly without compilation
+- **Benefits**: 
+  - Faster development iteration
+  - No build step for development
+  - Direct source map support
+  - Simplified debugging
 
 ## Code Quality Tools
 
 ### Biome
-
-Source: [biome.json](https://github.com/aku11i/phantom/blob/main/biome.json)
 
 - **Version**: 1.9.4
 - **Purpose**: Fast formatter and linter
@@ -105,29 +115,35 @@ Benefits over traditional tools:
 - Single tool for formatting and linting
 - Written in Rust for performance
 - Excellent TypeScript support
+- Monorepo-aware configuration
 
 ## Package Management
 
 ### pnpm
 
-Source: [package.json#L37](https://github.com/aku11i/phantom/blob/main/package.json#L37)
-
-- **Version**: 10.8.1 or higher
+- **Version**: 10.8.1
 - **Purpose**: Fast, disk space efficient package manager
+- **Workspace**: Monorepo management
+
+Workspace configuration:
+```yaml
+# pnpm-workspace.yaml
+packages:
+  - "packages/*"
+```
 
 Benefits:
 - Efficient dependency storage
 - Strict dependency resolution
 - Faster installations
-- Better monorepo support
+- Native monorepo support
+- Workspace protocol for internal deps
 
 ## Development Dependencies
 
 ### Type Definitions
 
-Source: [package.json#L45](https://github.com/aku11i/phantom/blob/main/package.json#L45)
-
-- **@types/node**: v22.10.2
+- **@types/node**: v22.15.29
   - Node.js API type definitions
   - Enables TypeScript IntelliSense
 
@@ -135,9 +151,17 @@ Source: [package.json#L45](https://github.com/aku11i/phantom/blob/main/package.j
 
 Built-in Node.js test runner:
 - No external test framework
-- Native module mocking
+- Native module mocking via `--experimental-test-module-mocks`
 - Built-in assertions
 - Parallel test execution
+- Per-package test suites
+
+### Additional Dependencies
+
+**Integration Packages**:
+- **@octokit/rest**: GitHub API client
+- **@modelcontextprotocol/sdk**: MCP protocol implementation
+- **zod**: Runtime type validation and schema definition
 
 ## Version Control & Collaboration
 
@@ -179,11 +203,12 @@ Workflow configuration:
 - Pure functions where possible
 - Immutable data structures
 - Function composition
+- Zod schemas for validation
 
 ### Object-Oriented Design
 
 - SOLID principles
-- Single responsibility per module
+- Single responsibility per package
 - Dependency injection patterns
 - Interface segregation
 
@@ -193,30 +218,38 @@ Workflow configuration:
 2. **Builder Pattern**: Command construction
 3. **Strategy Pattern**: Command handlers
 4. **Facade Pattern**: Git operations wrapper
+5. **Adapter Pattern**: MCP tool adapters
+6. **Factory Pattern**: Worktree creation
 
 ## File System Structure
 
-### Module Organization
+### Monorepo Organization
 
 ```
-src/
-├── bin/              # Entry points (ESM)
-├── cli/              # CLI layer
-│   ├── handlers/     # Command implementations
-│   └── output.ts     # Output formatting
-└── core/             # Business logic
-    ├── worktree/     # Worktree operations
-    ├── git/          # Git abstractions
-    ├── process/      # Process management
-    └── types/        # Type definitions
+phantom/
+├── packages/
+│   ├── cli/              # @aku11i/phantom-cli
+│   ├── core/             # @aku11i/phantom-core
+│   ├── git/              # @aku11i/phantom-git
+│   ├── github/           # @aku11i/phantom-github
+│   ├── mcp/              # @aku11i/phantom-mcp
+│   ├── process/          # @aku11i/phantom-process
+│   └── shared/           # @aku11i/phantom-shared
+├── docs/
+├── .github/
+│   └── wiki/
+├── package.json          # Root package.json
+├── pnpm-workspace.yaml
+└── phantom.config.json   # Example config
 ```
 
 ### Build Output
 
 ```
-dist/
-├── phantom.js        # Main executable
-└── phantom.js.map    # Source maps
+packages/cli/dist/
+├── phantom.js            # Main executable
+├── phantom.js.map        # Source maps
+└── package.json          # Published package.json
 ```
 
 ## Performance Characteristics
@@ -276,33 +309,60 @@ dist/
 - **fish**: Full compatibility
 - **PowerShell**: Basic compatibility
 
+## Integration Technologies
+
+### GitHub Integration
+
+- **@octokit/rest**: Official GitHub API client
+- **Features**: PR/Issue checkout, API interactions
+- **Authentication**: Token-based auth support
+
+### MCP (Model Context Protocol)
+
+- **@modelcontextprotocol/sdk**: Official MCP SDK
+- **Purpose**: AI assistant integration
+- **Features**: Expose phantom operations to AI tools
+- **Compatible with**: Claude Desktop, Cursor, other MCP clients
+
+### Configuration Management
+
+- **File Format**: JSON (`phantom.config.json`)
+- **Schema Validation**: Zod schemas
+- **Features**:
+  - Custom worktree directories
+  - Post-create hooks
+  - File copying automation
+
 ## Future Technology Considerations
 
 ### Potential Additions
 
-1. **Configuration Management**
-   - TOML/YAML for config files
-   - Environment variable support
+1. **Alternative Config Formats**
+   - TOML/YAML support
+   - Schema validation
 
 2. **Plugin System**
-   - Dynamic module loading
-   - API for extensions
+   - Dynamic loading
+   - Hook-based architecture
+   - TypeScript plugin API
 
 3. **Performance Monitoring**
    - OpenTelemetry integration
-   - Metrics collection
+   - Performance metrics
 
-4. **Additional Language Support**
-   - Rust for performance-critical parts
-   - WebAssembly for plugins
+4. **UI Enhancements**
+   - TUI (Terminal UI) mode
+   - Interactive prompts
+   - Progress indicators
 
 ### Technology Principles
 
-1. **Minimize Dependencies**: Every dependency is a liability
-2. **Performance First**: Choose fast tools
-3. **Developer Experience**: Excellent tooling
-4. **Type Safety**: Leverage TypeScript fully
-5. **Modern Standards**: Use latest stable features
+1. **Minimize Core Dependencies**: Keep core packages dependency-free
+2. **Performance First**: Choose fast tools and algorithms
+3. **Developer Experience**: Excellent tooling and APIs
+4. **Type Safety**: Leverage TypeScript and Zod
+5. **Modern Standards**: Use latest stable Node.js features
+6. **Progressive Enhancement**: Optional features via packages
 
 ## Comparison with Alternatives
 

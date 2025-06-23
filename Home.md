@@ -11,6 +11,10 @@
 ### Key Technical Features
 - **Zero Runtime Dependencies** - Lightweight and fast execution
 - **TypeScript** - Type-safe codebase with modern ES modules
+- **Monorepo Architecture** - Modular packages for better maintainability
+- **AI Integration** - MCP (Model Context Protocol) support for AI assistants
+- **GitHub Integration** - Direct checkout of PRs and issues
+- **Configuration Support** - Customizable via `phantom.config.json`
 - **Clean Architecture** - Separation of concerns with CLI, Core, and Git layers
 - **Comprehensive Testing** - Unit tests with native Node.js test runner
 - **Modern Tooling** - esbuild for fast builds, Biome for code quality
@@ -22,11 +26,12 @@
 - [Quick Start](https://github.com/aku11i/phantom/wiki/Getting-Started-Quick-Start) - Get running in 5 minutes
 - [Architecture Overview](https://github.com/aku11i/phantom/wiki/Getting-Started-Architecture-Overview) - High-level system design
 - [Core Concepts](https://github.com/aku11i/phantom/wiki/Getting-Started-Core-Concepts) - Essential concepts and terminology
+- [Configuration Guide](https://github.com/aku11i/phantom/wiki/Configuration-Guide) - Configure phantom behavior
 
 ### Architecture
 - [Technology Stack](https://github.com/aku11i/phantom/wiki/Architecture-Technology-Stack) - Languages, frameworks, and tools
 - [System Design](https://github.com/aku11i/phantom/wiki/Architecture-System-Design) - Architecture patterns and principles
-- [Module Structure](https://github.com/aku11i/phantom/wiki/Architecture-Module-Structure) - Code organization
+- [Module Structure](https://github.com/aku11i/phantom/wiki/Architecture-Module-Structure) - Monorepo organization
 - [Data Flow](https://github.com/aku11i/phantom/wiki/Architecture-Data-Flow) - How data moves through the system
 
 ### Testing
@@ -37,6 +42,10 @@
 - [Local Development](https://github.com/aku11i/phantom/wiki/Development-Guides-Local-Development) - Running locally
 - [Debugging](https://github.com/aku11i/phantom/wiki/Development-Guides-Debugging) - Debugging techniques
 - [Code Styles](https://github.com/aku11i/phantom/wiki/Development-Guides-Code-Styles) - Coding conventions
+
+### Integrations
+- [GitHub Integration](https://github.com/aku11i/phantom/wiki/GitHub-Integration) - Working with GitHub PRs and issues
+- [MCP Integration](https://github.com/aku11i/phantom/wiki/MCP-Integration) - AI assistant support
 
 ### Deployment
 - [Build Process](https://github.com/aku11i/phantom/wiki/Deployment-Build-Process) - How to build the project
@@ -64,6 +73,9 @@ npm install -g @aku11i/phantom
 # Create a new phantom (worktree)
 phantom create <name> [branch]
 
+# Attach to existing branch
+phantom attach <name> <branch>
+
 # List all phantoms
 phantom list
 
@@ -75,6 +87,12 @@ phantom shell <name>
 
 # Delete phantom
 phantom delete <name>
+
+# GitHub integration
+phantom github checkout <pr-number>  # Checkout PR/issue
+
+# MCP server management
+phantom mcp start  # Start MCP server for AI assistants
 ```
 
 For detailed documentation, explore the sections above or check out the [Quick Start Guide](https://github.com/aku11i/phantom/wiki/Getting-Started-Quick-Start).

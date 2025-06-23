@@ -54,10 +54,17 @@ graph LR
 ### Phantom Storage
 
 By default, phantoms are stored in:
-- **macOS/Linux**: `/tmp/phantom/<repo-name>/<phantom-name>`
-- **Custom**: Configurable via environment variables (future feature)
+- **Default**: `.git/phantom/worktrees/<phantom-name>`
+- **Custom**: Configurable via `phantom.config.json`
 
-Source: [src/core/paths.ts#L19-L26](https://github.com/aku11i/phantom/blob/main/src/core/paths.ts#L19-L26)
+Example configuration:
+```json
+{
+  "worktreesDirectory": "../phantom-worktrees"
+}
+```
+
+This creates worktrees in a sibling directory to your repository.
 
 ## Command Concepts
 
@@ -74,6 +81,12 @@ phantom create <name> [branch]
   - If omitted, uses current branch
   - Can be local or remote branch
 
+**Options**:
+- `--shell` - Open shell in the new phantom immediately
+- `--tmux-pane` - Open in a new tmux pane
+- `--tmux-window` - Open in a new tmux window
+- `--copy-file <file>` - Copy specific files to the new phantom
+
 ### Delete Command
 
 Removes a phantom and its working directory:
@@ -85,6 +98,9 @@ phantom delete <name>
 - Only removes the worktree, not the branch
 - Cleans up disk space
 - Cannot delete if there are uncommitted changes
+
+**Options**:
+- `--force` - Force deletion even with uncommitted changes
 
 ### List Command
 
@@ -123,6 +139,10 @@ phantom shell <name>
 - Starts user's default shell
 - Full interactive environment
 
+**Options**:
+- `--tmux-pane` - Open in a new tmux pane
+- `--tmux-window` - Open in a new tmux window
+
 ### Where Command
 
 Gets the file system path of a phantom:
@@ -135,11 +155,52 @@ phantom where <name>
 - Useful for scripting
 - Can be used with other tools
 
+### Attach Command
+
+Attach to an existing branch by creating a new worktree:
+
+```bash
+phantom attach <name> <branch>
+```
+
+- **name**: Unique identifier for the phantom
+- **branch**: Existing branch to attach to
+- Useful for checking out remote branches
+
+### GitHub Commands
+
+Checkout GitHub PRs or issues:
+
+```bash
+# Checkout a pull request
+phantom github checkout <pr-number>
+
+# Checkout with custom name
+phantom github checkout <pr-number> --name <custom-name>
+```
+
+- Automatically fetches PR branch
+- Creates phantom with PR information
+- For issues, creates from base branch
+
+### MCP Command
+
+Manage MCP server for AI assistants:
+
+```bash
+# Start MCP server
+phantom mcp start
+
+# Show MCP configuration
+phantom mcp config
+```
+
+- Enables AI assistants to manage phantoms
+- Compatible with Claude Desktop, Cursor, etc.
+
 ## Architecture Concepts
 
 ### Result Type Pattern
-
-Source: [src/core/types/result.ts](https://github.com/aku11i/phantom/blob/main/src/core/types/result.ts)
 
 Phantom uses a functional error handling pattern:
 
@@ -155,21 +216,31 @@ Benefits:
 - No unexpected exceptions
 - Clear success/failure paths
 
-### Layered Architecture
+### Monorepo Architecture
 
-1. **CLI Layer**: User interface and command parsing
-2. **Core Layer**: Business logic and operations
-3. **Git Layer**: Git command execution
-4. **System Layer**: File system and process management
+Phantom is organized as a monorepo with separate packages:
 
-### Module Separation
+1. **@aku11i/phantom-cli**: User interface and commands
+2. **@aku11i/phantom-core**: Business logic and configuration
+3. **@aku11i/phantom-git**: Git operations
+4. **@aku11i/phantom-github**: GitHub integration
+5. **@aku11i/phantom-mcp**: MCP server for AI
+6. **@aku11i/phantom-process**: Process management
+7. **@aku11i/phantom-shared**: Common utilities
 
-Each module has a single responsibility:
+### Configuration System
 
-- **worktree/**: Phantom lifecycle management
-- **git/**: Git operations wrapper
-- **process/**: Command execution
-- **paths/**: Path resolution and management
+Phantom supports project-specific configuration via `phantom.config.json`:
+
+```json
+{
+  "worktreesDirectory": "../phantom-worktrees",
+  "postCreate": {
+    "copyFiles": [".env", ".env.local"],
+    "commands": ["pnpm install", "pnpm build"]
+  }
+}
+```
 
 ## Error Handling
 
@@ -204,6 +275,13 @@ phantom create test     # Too generic
 phantom create temp     # Not descriptive
 phantom create foo      # Meaningless
 ```
+
+### Configuration Best Practices
+
+1. **Project Setup**: Create `phantom.config.json` in repository root
+2. **Environment Files**: Use `postCreate.copyFiles` for `.env` files
+3. **Auto-setup**: Use `postCreate.commands` for dependency installation
+4. **Custom Paths**: Use `worktreesDirectory` for specific locations
 
 ### Phantom Hygiene
 
@@ -311,16 +389,24 @@ phantom exec test-node-20 "nvm use 20 && npm test"
 phantom exec test-node-22 "nvm use 22 && npm test"
 ```
 
-### AI Agent Isolation
+### AI Agent Integration
 
 ```bash
-# Create isolated environments for AI coding
-phantom create ai-session-1
-phantom create ai-session-2
+# Start MCP server for AI assistants
+phantom mcp start
 
-# Each AI agent works independently
-# No conflicts between parallel sessions
+# AI can now create/manage phantoms
+# Example AI commands:
+# - "Create a phantom for feature-xyz"
+# - "List all phantoms"
+# - "Delete phantom test-branch"
 ```
+
+MCP integration allows AI assistants to:
+- Create phantoms for different tasks
+- Work in isolated environments
+- Manage multiple work sessions
+- Checkout GitHub PRs directly
 
 ### Review Workflow
 
@@ -337,12 +423,14 @@ phantom shell review-pr-124  # Interactive review
 
 ## Summary
 
-Phantom simplifies Git worktree management by:
+Phantom v2.0 enhances Git worktree management with:
 
-1. Providing intuitive commands
-2. Abstracting complex Git operations
-3. Enabling parallel workflows
-4. Maintaining repository integrity
-5. Supporting modern development practices
+1. **Intuitive Commands**: Simple, memorable command structure
+2. **Configuration Support**: Customizable via `phantom.config.json`
+3. **GitHub Integration**: Direct PR/issue checkout
+4. **AI Assistant Support**: MCP server for AI tools
+5. **Monorepo Architecture**: Modular, maintainable codebase
+6. **Automation**: Post-create hooks for setup
+7. **tmux Integration**: Seamless terminal workflow
 
-Understanding these core concepts helps you leverage Phantom effectively for enhanced development productivity.
+These features make Phantom a powerful tool for modern development workflows, especially when working with AI assistants or managing multiple parallel tasks.

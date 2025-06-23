@@ -4,166 +4,143 @@ This document details Phantom's code organization, module dependencies, and arch
 
 ## Directory Structure Overview
 
-Source: [CLAUDE.md#L17-L42](https://github.com/aku11i/phantom/blob/main/CLAUDE.md#L17-L42)
+Phantom is organized as a monorepo using pnpm workspaces. This provides better modularity and separation of concerns.
 
 ```
 phantom/
-├── src/                    # Source code root
-│   ├── bin/               # Entry points
-│   │   └── phantom.ts     # Main CLI executable
-│   ├── cli/               # CLI-specific layer
-│   │   ├── handlers/      # Command implementations
-│   │   ├── output.ts      # Console formatting
-│   │   └── errors.ts      # Error handling
-│   └── core/              # Business logic layer
-│       ├── worktree/      # Worktree operations
-│       ├── git/           # Git abstractions
-│       ├── process/       # Process execution
-│       ├── paths.ts       # Path management
-│       ├── version.ts     # Version info
-│       └── types/         # Type definitions
-├── dist/                  # Build output
+├── packages/              # Monorepo packages
+│   ├── cli/              # Main CLI package (@aku11i/phantom-cli)
+│   │   ├── src/
+│   │   │   ├── bin/      # Entry points
+│   │   │   ├── handlers/ # Command implementations
+│   │   │   └── help/     # Command help texts
+│   │   └── package.json
+│   ├── core/             # Core business logic (@aku11i/phantom-core)
+│   │   ├── src/
+│   │   │   ├── worktree/ # Worktree operations
+│   │   │   ├── config/   # Configuration management
+│   │   │   └── types/    # Core type definitions
+│   │   └── package.json
+│   ├── git/              # Git operations (@aku11i/phantom-git)
+│   │   ├── src/
+│   │   │   ├── executor.ts
+│   │   │   └── libs/     # Git command wrappers
+│   │   └── package.json
+│   ├── github/           # GitHub integration (@aku11i/phantom-github)
+│   │   ├── src/
+│   │   │   └── client.ts # GitHub API client
+│   │   └── package.json
+│   ├── mcp/              # MCP server (@aku11i/phantom-mcp)
+│   │   ├── src/
+│   │   │   ├── server.ts # MCP server implementation
+│   │   │   └── tools/    # MCP tools
+│   │   └── package.json
+│   ├── process/          # Process management (@aku11i/phantom-process)
+│   │   └── src/
+│   └── shared/           # Shared utilities (@aku11i/phantom-shared)
+│       └── src/
 ├── docs/                  # Documentation
-└── wiki/                  # GitHub Wiki content
+├── .github/
+│   └── wiki/             # GitHub Wiki content
+├── package.json          # Root package.json
+├── pnpm-workspace.yaml   # pnpm workspace configuration
+└── phantom.config.json   # Example configuration
 ```
 
 ## Module Dependency Graph
 
 ```mermaid
 graph TB
-    subgraph "Entry Layer"
-        bin[bin/phantom.ts]
+    subgraph "CLI Package"
+        cli["@aku11i/phantom-cli"]
+        handlers[handlers/*]
+        help[help/*]
     end
     
-    subgraph "CLI Layer"
-        handlers[cli/handlers/*]
-        output[cli/output.ts]
-        errors[cli/errors.ts]
+    subgraph "Core Packages"
+        core["@aku11i/phantom-core"]
+        git["@aku11i/phantom-git"]
+        process["@aku11i/phantom-process"]
+        shared["@aku11i/phantom-shared"]
     end
     
-    subgraph "Core Layer - Domain"
-        worktree[core/worktree/*]
-        version[core/version.ts]
-        paths[core/paths.ts]
+    subgraph "Integration Packages"
+        github["@aku11i/phantom-github"]
+        mcp["@aku11i/phantom-mcp"]
     end
     
-    subgraph "Core Layer - Infrastructure"
-        git[core/git/*]
-        process[core/process/*]
-        types[core/types/*]
-    end
+    cli --> core
+    cli --> git
+    cli --> process
+    cli --> shared
+    cli --> github
+    cli --> mcp
     
-    bin --> handlers
-    handlers --> output
-    handlers --> errors
-    handlers --> worktree
-    handlers --> process
-    handlers --> version
+    core --> git
+    core --> shared
     
-    worktree --> git
-    worktree --> paths
-    worktree --> types
+    github --> core
+    github --> git
+    github --> process
+    github --> shared
     
-    process --> types
-    git --> types
-    paths --> types
+    mcp --> core
+    mcp --> git
+    mcp --> github
+    mcp --> process
+    mcp --> shared
+    
+    git --> shared
+    process --> shared
     
     classDef entry fill:#f9f,stroke:#333,stroke-width:2px
-    classDef cli fill:#9ff,stroke:#333,stroke-width:2px
     classDef domain fill:#ff9,stroke:#333,stroke-width:2px
     classDef infra fill:#9f9,stroke:#333,stroke-width:2px
+    classDef integration fill:#9ff,stroke:#333,stroke-width:2px
     
-    class bin entry
-    class handlers,output,errors cli
-    class worktree,version,paths domain
-    class git,process,types infra
+    class cli entry
+    class core,shared domain
+    class git,process infra
+    class github,mcp integration
 ```
 
 ## Layer Architecture
 
-### 1. Entry Layer (`src/bin/`)
+### 1. CLI Package (`packages/cli/`)
 
-**Purpose**: Application entry points
+**Purpose**: Command-line interface and user interaction
 
-**Files**:
-- `phantom.ts` - Main CLI entry point
+**Key Components**:
+- `src/bin/phantom.ts` - Main CLI entry point
+- `src/handlers/` - Command implementations
+- `src/help/` - Command help texts
 
 **Responsibilities**:
-- Bootstrap the application
 - Parse command-line arguments
 - Route to appropriate handlers
-- Handle uncaught errors
+- Format output for users
+- Handle shell completions
 
 **Dependencies**:
-- Imports from CLI layer only
-- No direct core imports
+- All other phantom packages
+- Zero runtime dependencies
 
-### 2. CLI Layer (`src/cli/`)
-
-**Purpose**: User interface and interaction
-
-#### Command Handlers (`src/cli/handlers/`)
-
-Source: [src/cli/handlers/](https://github.com/aku11i/phantom/blob/main/src/cli/handlers/)
-
-**Files**:
-- `create.ts` - Create phantom command
-- `delete.ts` - Delete phantom command  
-- `list.ts` - List phantoms command
-- `exec.ts` - Execute command in phantom
-- `shell.ts` - Interactive shell command
-- `where.ts` - Get phantom path command
-- `version.ts` - Show version command
-- `attach.ts` - Attach existing worktree
-
-**Responsibilities**:
-- Orchestrate core operations
-- Handle user input validation
-- Format output messages
-- Manage exit codes
-
-#### Output Module (`src/cli/output.ts`)
-
-Source: [src/cli/output.ts](https://github.com/aku11i/phantom/blob/main/src/cli/output.ts)
-
-**Responsibilities**:
-- Console output formatting
-- Table rendering
-- Color management
-- Progress indicators
-
-**Key Functions**:
-- `formatTable()` - Render data as table
-- `formatError()` - Format error messages
-- `formatSuccess()` - Format success messages
-
-#### Error Handler (`src/cli/errors.ts`)
-
-Source: [src/cli/errors.ts](https://github.com/aku11i/phantom/blob/main/src/cli/errors.ts)
-
-**Responsibilities**:
-- Map errors to exit codes
-- Format error messages
-- Handle unexpected errors
-
-### 3. Core Layer (`src/core/`)
+### 2. Core Package (`packages/core/`)
 
 **Purpose**: Business logic and domain operations
 
-#### Worktree Module (`src/core/worktree/`)
+**Key Components**:
+- `src/worktree/` - Worktree lifecycle management
+- `src/config/` - Configuration management
+- `src/types/` - Core type definitions
 
-Source: [src/core/worktree/](https://github.com/aku11i/phantom/blob/main/src/core/worktree/)
+**Responsibilities**:
+- Implement core phantom operations
+- Manage configuration (phantom.config.json)
+- Define domain types and interfaces
+- Validate business rules
 
-**Files**:
-- `create.ts` - Worktree creation logic
-- `delete.ts` - Worktree deletion logic
-- `list.ts` - List worktrees logic
-- `where.ts` - Locate worktree logic
-- `attach.ts` - Attach existing worktree
-- `validate.ts` - Name validation
-- `errors.ts` - Domain-specific errors
-
-**Core Types**:
+**Key Types**:
 ```typescript
 interface WorktreeInfo {
   name: string;
@@ -171,29 +148,30 @@ interface WorktreeInfo {
   branch: string;
   isMain: boolean;
 }
+
+interface PhantomConfig {
+  worktreesDirectory?: string;
+  postCreate?: {
+    copyFiles?: string[];
+    commands?: string[];
+  };
+}
 ```
 
-**Dependencies**:
-- Uses Git module for operations
-- Uses Paths module for locations
-- Returns Result types
+### 3. Git Package (`packages/git/`)
 
-#### Git Module (`src/core/git/`)
+**Purpose**: Git command execution and abstractions
 
-Source: [src/core/git/](https://github.com/aku11i/phantom/blob/main/src/core/git/)
-
-**Structure**:
-```
-git/
-├── executor.ts          # Main Git command executor
-└── libs/               # Git operation wrappers
-    ├── add-worktree.ts
-    ├── attach-worktree.ts
-    ├── branch-exists.ts
-    ├── get-current-branch.ts
-    ├── get-git-root.ts
-    └── list-worktrees.ts
-```
+**Key Components**:
+- `src/executor.ts` - Main Git command executor
+- `src/libs/` - Individual Git operation wrappers
+  - `add-worktree.ts`
+  - `attach-worktree.ts`
+  - `branch-exists.ts`
+  - `get-current-branch.ts`
+  - `get-git-root.ts`
+  - `list-worktrees.ts`
+  - `remove-worktree.ts`
 
 **Git Executor**:
 ```typescript
@@ -203,22 +181,58 @@ class GitExecutor {
 }
 ```
 
-**Git Libraries**:
-Each library wraps specific Git operations:
-- `addWorktree()` - Create new worktree
-- `getCurrentBranch()` - Get active branch
-- `getGitRoot()` - Find repository root
-- `listWorktrees()` - List all worktrees
+**Responsibilities**:
+- Execute Git commands safely
+- Parse Git output
+- Handle Git errors
+- Provide type-safe Git operations
 
-#### Process Module (`src/core/process/`)
+### 4. GitHub Package (`packages/github/`)
 
-Source: [src/core/process/](https://github.com/aku11i/phantom/blob/main/src/core/process/)
+**Purpose**: GitHub API integration
 
-**Files**:
-- `spawn.ts` - Core process spawning
-- `exec.ts` - Command execution
-- `shell.ts` - Interactive shells
-- `errors.ts` - Process errors
+**Key Components**:
+- `src/client.ts` - GitHub API client using Octokit
+- `src/checkout.ts` - PR/Issue checkout logic
+
+**Features**:
+- Checkout PRs and issues as worktrees
+- Fetch PR information
+- Handle GitHub authentication
+
+**Dependencies**:
+- `@octokit/rest` - GitHub API client
+- Uses core and git packages
+
+### 5. MCP Package (`packages/mcp/`)
+
+**Purpose**: Model Context Protocol server for AI assistants
+
+**Key Components**:
+- `src/server.ts` - MCP server implementation
+- `src/tools/` - MCP tool definitions
+  - `phantom_create_worktree`
+  - `phantom_list_worktrees`
+  - `phantom_delete_worktree`
+  - `phantom_github_checkout`
+
+**Features**:
+- Expose phantom operations to AI assistants
+- Type-safe tool definitions using Zod
+- Integration with Claude, Cursor, and other MCP clients
+
+**Dependencies**:
+- `@modelcontextprotocol/sdk` - MCP SDK
+- `zod` - Schema validation
+
+### 6. Process Package (`packages/process/`)
+
+**Purpose**: Process execution and management
+
+**Key Components**:
+- `src/spawn.ts` - Core process spawning
+- `src/exec.ts` - Command execution
+- `src/shell.ts` - Interactive shells
 
 **Key Types**:
 ```typescript
@@ -233,32 +247,16 @@ interface SpawnOptions {
 - Safe process spawning
 - I/O stream management
 - Signal handling
-- Error propagation
+- tmux integration
 
-#### Path Management (`src/core/paths.ts`)
+### 7. Shared Package (`packages/shared/`)
 
-Source: [src/core/paths.ts](https://github.com/aku11i/phantom/blob/main/src/core/paths.ts)
+**Purpose**: Common utilities and types
 
-**Functions**:
-- `getWorktreeBasePath()` - Base directory for phantoms
-- `getWorktreePath()` - Full path to phantom
-- `ensureWorktreeDirectory()` - Create directories
-
-**Path Structure**:
-```
-/tmp/phantom/
-└── <repo-name>/
-    ├── <phantom-1>/
-    ├── <phantom-2>/
-    └── <phantom-3>/
-```
-
-#### Types Module (`src/core/types/`)
-
-Source: [src/core/types/](https://github.com/aku11i/phantom/blob/main/src/core/types/)
-
-**Files**:
-- `result.ts` - Result type implementation
+**Key Components**:
+- `src/result.ts` - Result type implementation
+- `src/paths.ts` - Path utilities
+- `src/version.ts` - Version information
 
 **Result Type**:
 ```typescript
@@ -271,6 +269,28 @@ namespace Result {
   function error<E>(error: E): Result<never, E>;
 }
 ```
+
+**Path Management**:
+- Default: `.git/phantom/worktrees/`
+- Configurable via `phantom.config.json`
+
+## Package Architecture Principles
+
+### Package Design
+
+1. **Single Responsibility**: Each package has one clear purpose
+2. **Minimal Dependencies**: Packages depend only on what they need
+3. **Zero Runtime Dependencies**: Individual packages maintain zero runtime deps where possible
+4. **Clear Interfaces**: Well-defined public APIs between packages
+5. **Type Safety**: Strong typing across package boundaries
+
+### Package Layers
+
+1. **Entry Layer**: CLI package - user interface
+2. **Domain Layer**: Core package - business logic
+3. **Infrastructure Layer**: Git, Process packages - system interactions
+4. **Integration Layer**: GitHub, MCP packages - external services
+5. **Utility Layer**: Shared package - common utilities
 
 ## Module Communication Patterns
 
@@ -313,88 +333,111 @@ Each layer transforms data appropriately:
 2. **Core Layer**: Parsed data → Domain objects
 3. **CLI Layer**: Domain objects → User output
 
-## Module Boundaries and Rules
+## Package Boundaries and Rules
 
 ### 1. Dependency Rules
 
-- **Downward Only**: Higher layers depend on lower layers
-- **No Upward**: Core never imports from CLI
-- **No Circular**: Enforced by structure
+- **Acyclic Dependencies**: No circular dependencies between packages
+- **Layer Respect**: Higher layers depend on lower layers only
+- **Interface Segregation**: Packages expose minimal, focused APIs
+- **Workspace Protocol**: Use `workspace:*` for internal dependencies
 
-### 2. Interface Boundaries
+### 2. Package Interfaces
 
-Each module exposes a clear interface:
+Each package has a clear entry point:
 
 ```typescript
-// Good: Clear module interface
-export function createWorktree(
-  name: string, 
-  branch?: string
-): Result<WorktreeInfo>
+// packages/core/src/index.ts
+export { createWorktree, deleteWorktree, listWorktrees } from "./worktree/index.js";
+export { loadConfig, type PhantomConfig } from "./config/index.js";
+export type { WorktreeInfo } from "./types/index.js";
 
-// Bad: Exposing internals
-export function executeGitCommand(
-  args: string[]
-): ChildProcess  // Don't expose Node.js types
+// packages/git/src/index.ts
+export { GitExecutor } from "./executor.js";
+export * from "./libs/index.js";
 ```
 
 ### 3. Type Boundaries
 
-- Domain types in core layer
-- CLI types stay in CLI layer
-- Shared types in `types/` module
+- Core types in `@aku11i/phantom-core`
+- Git types in `@aku11i/phantom-git`
+- Shared utilities in `@aku11i/phantom-shared`
+- Package-specific types stay internal
 
 ## Testing Structure
 
-Test files are co-located with source:
+Each package has its own test suite:
 
 ```
-src/
+packages/
 ├── core/
-│   ├── worktree/
-│   │   ├── create.ts
-│   │   ├── create.test.ts    # Unit tests
-│   │   ├── delete.ts
-│   │   └── delete.test.ts
-│   └── git/
-│       ├── executor.ts
-│       └── executor.test.ts
+│   ├── src/
+│   │   ├── worktree/
+│   │   │   ├── create.ts
+│   │   │   └── create.test.ts
+│   │   └── config/
+│   │       ├── loader.ts
+│   │       └── loader.test.ts
+│   └── package.json         # "test" script
+├── git/
+│   ├── src/
+│   │   ├── executor.test.ts
+│   │   └── libs/*.test.ts
+│   └── package.json
 ```
 
-**Test Patterns**:
-- Mock external dependencies
-- Test pure functions directly
-- Integration tests for workflows
+**Test Commands**:
+```bash
+# Test all packages
+pnpm test
 
-## Module Responsibilities
+# Test specific package
+pnpm --filter @aku11i/phantom-core test
+
+# Test with coverage
+pnpm test -- --coverage
+```
+
+## Package Responsibilities
 
 ### Clear Separation
 
-| Module | Responsible For | Not Responsible For |
-|--------|----------------|-------------------|
-| CLI Handlers | User interaction | Business logic |
-| Core Worktree | Phantom lifecycle | Git commands |
-| Git Module | Git execution | Business rules |
-| Process Module | Process spawning | Command logic |
-| Types Module | Shared types | Implementation |
+| Package | Responsible For | Not Responsible For |
+|---------|----------------|-------------------|
+| @aku11i/phantom-cli | User interface, command routing | Business logic, Git operations |
+| @aku11i/phantom-core | Business logic, configuration | Direct Git execution, I/O |
+| @aku11i/phantom-git | Git command execution | Business rules, user interaction |
+| @aku11i/phantom-github | GitHub API integration | Core phantom operations |
+| @aku11i/phantom-mcp | MCP server, AI tools | Direct command execution |
+| @aku11i/phantom-process | Process management | Business logic |
+| @aku11i/phantom-shared | Common utilities | Feature implementation |
 
-### Single Responsibility Examples
+### Package Responsibility Examples
 
-**Good - Single Responsibility**:
+**Good - Clear Package Boundaries**:
 ```typescript
-// validate.ts - Only validation
-export function validateWorktreeName(name: string): Result<void>
+// @aku11i/phantom-core - Pure business logic
+export function createWorktree(
+  name: string,
+  branch?: string,
+  config?: PhantomConfig
+): Result<WorktreeInfo>
 
-// create.ts - Only creation
-export function createWorktree(name: string): Result<WorktreeInfo>
+// @aku11i/phantom-cli - UI concerns only
+function handleCreateCommand(args: string[]) {
+  const result = createWorktree(args[0], args[1]);
+  if (!result.ok) {
+    console.error(formatError(result.error));
+  }
+}
 ```
 
-**Bad - Multiple Responsibilities**:
+**Bad - Mixed Concerns**:
 ```typescript
-// Don't mix concerns
-export function createAndValidateWorktree(
+// Don't put UI in core packages
+export function createWorktreeWithOutput(
   name: string,
-  showOutput: boolean  // UI concern in core!
+  showProgress: boolean  // UI concern in core!
 ): Result<WorktreeInfo>
 ```
 
@@ -407,70 +450,84 @@ export function createAndValidateWorktree(
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 
-// 2. External dependencies (none in runtime)
+// 2. External dependencies
+import { Octokit } from "@octokit/rest";
+import { z } from "zod";
 
-// 3. Internal - absolute paths
-import { Result } from "../types/result.js";
+// 3. Internal packages
+import { Result } from "@aku11i/phantom-shared";
+import { GitExecutor } from "@aku11i/phantom-git";
 
-// 4. Internal - relative paths
+// 4. Local imports
 import { validateWorktreeName } from "./validate.js";
 ```
 
-### 2. Barrel Exports
+### 2. Package Exports
 
-Avoid barrel exports (index.ts) to:
-- Keep imports explicit
-- Improve tree shaking
-- Reduce circular dependencies
+Each package has an explicit index.ts:
+```typescript
+// packages/core/src/index.ts
+export * from "./worktree/index.js";
+export * from "./config/index.js";
+export type * from "./types/index.js";
+```
 
 ### 3. File Extensions
 
-Always include `.js` extension:
+Always include `.js` extension for local imports:
 ```typescript
 // Correct - ESM requires extensions
 import { createWorktree } from "./create.js";
 
-// Wrong - Will fail at runtime
-import { createWorktree } from "./create";
+// Correct - Package imports don't need extensions
+import { Result } from "@aku11i/phantom-shared";
 ```
 
-## Future Module Considerations
+## Future Package Considerations
 
-### Potential New Modules
+### Potential New Packages
 
-1. **Config Module**
-   - User preferences
-   - Repository settings
-   - Default values
-
-2. **Plugin Module**
-   - Plugin loading
+1. **@aku11i/phantom-plugins**
+   - Plugin system for extensions
    - Hook management
-   - API surface
+   - Dynamic loading
 
-3. **Telemetry Module**
-   - Usage metrics
-   - Performance tracking
-   - Error reporting
+2. **@aku11i/phantom-telemetry**
+   - Usage analytics
+   - Performance metrics
+   - Error tracking
 
-### Module Principles
+3. **@aku11i/phantom-ui**
+   - Terminal UI components
+   - Interactive prompts
+   - Progress indicators
 
-When adding new modules:
+### Package Creation Guidelines
 
-1. **Single Purpose**: One clear responsibility
-2. **Clear Interface**: Well-defined public API
-3. **Testable**: Pure functions where possible
-4. **Documented**: Clear module documentation
-5. **Consistent**: Follow existing patterns
+When creating new packages:
+
+1. **Justify the Package**: Clear, distinct responsibility
+2. **Minimal Dependencies**: Only what's necessary
+3. **Clear API**: Well-defined exports
+4. **Full Testing**: Comprehensive test suite
+5. **Documentation**: README and API docs
+6. **Zero Runtime Deps**: Maintain the principle
 
 ## Summary
 
-Phantom's module structure provides:
+Phantom's monorepo architecture provides:
 
-1. **Clear Boundaries**: Well-defined layers and responsibilities
-2. **Maintainability**: Easy to find and modify code
-3. **Testability**: Isolated modules with clear interfaces
-4. **Scalability**: New features fit naturally
-5. **Type Safety**: Strong typing throughout
+1. **Modularity**: Separate packages for distinct concerns
+2. **Clear Boundaries**: Well-defined package interfaces
+3. **Maintainability**: Easy to understand and modify
+4. **Testability**: Package-level testing isolation
+5. **Scalability**: New packages integrate naturally
+6. **Type Safety**: Strong typing across package boundaries
+7. **Zero Dependencies**: Maintains lightweight runtime
 
-The modular architecture ensures the codebase remains clean, understandable, and extensible as the project grows.
+The monorepo structure with pnpm workspaces ensures:
+- Fast installations with shared dependencies
+- Easy cross-package development
+- Consistent tooling and standards
+- Independent package versioning (when needed)
+- Clear separation of concerns
