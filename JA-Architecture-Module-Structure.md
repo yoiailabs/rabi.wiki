@@ -6,166 +6,143 @@
 
 ## ディレクトリ構造の概要
 
-ソース: [CLAUDE.md#L17-L42](https://github.com/aku11i/phantom/blob/main/CLAUDE.md#L17-L42)
+Phantomはpnpmワークスペースを使用したmonorepoとして構成されています。これにより、より良いモジュール性と関心の分離が提供されます。
 
 ```
 phantom/
-├── src/                    # ソースコードルート
-│   ├── bin/               # エントリーポイント
-│   │   └── phantom.ts     # メインCLI実行可能ファイル
-│   ├── cli/               # CLI固有のレイヤー
-│   │   ├── handlers/      # コマンド実装
-│   │   ├── output.ts      # コンソールフォーマット
-│   │   └── errors.ts      # エラーハンドリング
-│   └── core/              # ビジネスロジックレイヤー
-│       ├── worktree/      # Worktree操作
-│       ├── git/           # Git抽象化
-│       ├── process/       # プロセス実行
-│       ├── paths.ts       # パス管理
-│       ├── version.ts     # バージョン情報
-│       └── types/         # 型定義
-├── dist/                  # ビルド出力
+├── packages/              # Monorepoパッケージ
+│   ├── cli/              # メインCLIパッケージ (@aku11i/phantom-cli)
+│   │   ├── src/
+│   │   │   ├── bin/      # エントリーポイント
+│   │   │   ├── handlers/ # コマンド実装
+│   │   │   └── help/     # コマンドヘルプテキスト
+│   │   └── package.json
+│   ├── core/             # コアビジネスロジック (@aku11i/phantom-core)
+│   │   ├── src/
+│   │   │   ├── worktree/ # Worktree操作
+│   │   │   ├── config/   # 設定管理
+│   │   │   └── types/    # コア型定義
+│   │   └── package.json
+│   ├── git/              # Git操作 (@aku11i/phantom-git)
+│   │   ├── src/
+│   │   │   ├── executor.ts
+│   │   │   └── libs/     # Gitコマンドラッパー
+│   │   └── package.json
+│   ├── github/           # GitHub統合 (@aku11i/phantom-github)
+│   │   ├── src/
+│   │   │   └── client.ts # GitHub APIクライアント
+│   │   └── package.json
+│   ├── mcp/              # MCPサーバー (@aku11i/phantom-mcp)
+│   │   ├── src/
+│   │   │   ├── server.ts # MCPサーバー実装
+│   │   │   └── tools/    # MCPツール
+│   │   └── package.json
+│   ├── process/          # プロセス管理 (@aku11i/phantom-process)
+│   │   └── src/
+│   └── shared/           # 共有ユーティリティ (@aku11i/phantom-shared)
+│       └── src/
 ├── docs/                  # ドキュメント
-└── wiki/                  # GitHub Wikiコンテンツ
+├── .github/
+│   └── wiki/             # GitHub Wikiコンテンツ
+├── package.json          # ルートpackage.json
+├── pnpm-workspace.yaml   # pnpmワークスペース設定
+└── phantom.config.json   # 設定例
 ```
 
 ## モジュール依存関係グラフ
 
 ```mermaid
 graph TB
-    subgraph "エントリーレイヤー"
-        bin[bin/phantom.ts]
+    subgraph "CLIパッケージ"
+        cli["@aku11i/phantom-cli"]
+        handlers[handlers/*]
+        help[help/*]
     end
     
-    subgraph "CLIレイヤー"
-        handlers[cli/handlers/*]
-        output[cli/output.ts]
-        errors[cli/errors.ts]
+    subgraph "コアパッケージ"
+        core["@aku11i/phantom-core"]
+        git["@aku11i/phantom-git"]
+        process["@aku11i/phantom-process"]
+        shared["@aku11i/phantom-shared"]
     end
     
-    subgraph "コアレイヤー - ドメイン"
-        worktree[core/worktree/*]
-        version[core/version.ts]
-        paths[core/paths.ts]
+    subgraph "統合パッケージ"
+        github["@aku11i/phantom-github"]
+        mcp["@aku11i/phantom-mcp"]
     end
     
-    subgraph "コアレイヤー - インフラストラクチャ"
-        git[core/git/*]
-        process[core/process/*]
-        types[core/types/*]
-    end
+    cli --> core
+    cli --> git
+    cli --> process
+    cli --> shared
+    cli --> github
+    cli --> mcp
     
-    bin --> handlers
-    handlers --> output
-    handlers --> errors
-    handlers --> worktree
-    handlers --> process
-    handlers --> version
+    core --> git
+    core --> shared
     
-    worktree --> git
-    worktree --> paths
-    worktree --> types
+    github --> core
+    github --> git
+    github --> process
+    github --> shared
     
-    process --> types
-    git --> types
-    paths --> types
+    mcp --> core
+    mcp --> git
+    mcp --> github
+    mcp --> process
+    mcp --> shared
+    
+    git --> shared
+    process --> shared
     
     classDef entry fill:#f9f,stroke:#333,stroke-width:2px
-    classDef cli fill:#9ff,stroke:#333,stroke-width:2px
     classDef domain fill:#ff9,stroke:#333,stroke-width:2px
     classDef infra fill:#9f9,stroke:#333,stroke-width:2px
+    classDef integration fill:#9ff,stroke:#333,stroke-width:2px
     
-    class bin entry
-    class handlers,output,errors cli
-    class worktree,version,paths domain
-    class git,process,types infra
+    class cli entry
+    class core,shared domain
+    class git,process infra
+    class github,mcp integration
 ```
 
 ## レイヤーアーキテクチャ
 
-### 1. エントリーレイヤー（`src/bin/`）
+### 1. CLIパッケージ（`packages/cli/`）
 
-**目的**: アプリケーションエントリーポイント
+**目的**: コマンドラインインターフェースとユーザーインタラクション
 
-**ファイル**:
-- `phantom.ts` - メインCLIエントリーポイント
+**主要コンポーネント**:
+- `src/bin/phantom.ts` - メインCLIエントリーポイント
+- `src/handlers/` - コマンド実装
+- `src/help/` - コマンドヘルプテキスト
 
 **責任**:
-- アプリケーションのブートストラップ
 - コマンドライン引数の解析
 - 適切なハンドラーへのルーティング
-- キャッチされていないエラーの処理
+- ユーザー向け出力のフォーマット
+- シェル補完の処理
 
 **依存関係**:
-- CLIレイヤーからのみインポート
-- 直接のコアインポートなし
+- すべての他のphantomパッケージ
+- ランタイム依存関係ゼロ
 
-### 2. CLIレイヤー（`src/cli/`）
-
-**目的**: ユーザーインターフェースとインタラクション
-
-#### コマンドハンドラー（`src/cli/handlers/`）
-
-ソース: [src/cli/handlers/](https://github.com/aku11i/phantom/blob/main/src/cli/handlers/)
-
-**ファイル**:
-- `create.ts` - phantom作成コマンド
-- `delete.ts` - phantom削除コマンド
-- `list.ts` - phantomリスト表示コマンド
-- `exec.ts` - phantom内でコマンド実行
-- `shell.ts` - インタラクティブシェルコマンド
-- `where.ts` - phantomパス取得コマンド
-- `version.ts` - バージョン表示コマンド
-- `attach.ts` - 既存worktreeをアタッチ
-
-**責任**:
-- コア操作のオーケストレート
-- ユーザー入力の検証処理
-- 出力メッセージのフォーマット
-- 終了コードの管理
-
-#### 出力モジュール（`src/cli/output.ts`）
-
-ソース: [src/cli/output.ts](https://github.com/aku11i/phantom/blob/main/src/cli/output.ts)
-
-**責任**:
-- コンソール出力フォーマット
-- テーブルレンダリング
-- カラー管理
-- 進行状況インジケーター
-
-**主要関数**:
-- `formatTable()` - データをテーブルとしてレンダリング
-- `formatError()` - エラーメッセージのフォーマット
-- `formatSuccess()` - 成功メッセージのフォーマット
-
-#### エラーハンドラー（`src/cli/errors.ts`）
-
-ソース: [src/cli/errors.ts](https://github.com/aku11i/phantom/blob/main/src/cli/errors.ts)
-
-**責任**:
-- エラーを終了コードにマップ
-- エラーメッセージのフォーマット
-- 予期しないエラーの処理
-
-### 3. コアレイヤー（`src/core/`）
+### 2. コアパッケージ（`packages/core/`）
 
 **目的**: ビジネスロジックとドメイン操作
 
-#### Worktreeモジュール（`src/core/worktree/`）
+**主要コンポーネント**:
+- `src/worktree/` - Worktreeライフサイクル管理
+- `src/config/` - 設定管理
+- `src/types/` - コア型定義
 
-ソース: [src/core/worktree/](https://github.com/aku11i/phantom/blob/main/src/core/worktree/)
+**責任**:
+- コアphantom操作の実装
+- 設定管理（phantom.config.json）
+- ドメイン型とインターフェースの定義
+- ビジネスルールの検証
 
-**ファイル**:
-- `create.ts` - Worktree作成ロジック
-- `delete.ts` - Worktree削除ロジック
-- `list.ts` - Worktreeリスト表示ロジック
-- `where.ts` - Worktree位置特定ロジック
-- `attach.ts` - 既存worktreeをアタッチ
-- `validate.ts` - 名前検証
-- `errors.ts` - ドメイン固有のエラー
-
-**コア型**:
+**主要型**:
 ```typescript
 interface WorktreeInfo {
   name: string;
@@ -173,31 +150,32 @@ interface WorktreeInfo {
   branch: string;
   isMain: boolean;
 }
+
+interface PhantomConfig {
+  worktreesDirectory?: string;
+  postCreate?: {
+    copyFiles?: string[];
+    commands?: string[];
+  };
+}
 ```
 
-**依存関係**:
-- 操作にGitモジュールを使用
-- 場所にPathsモジュールを使用
-- Result型を返す
+### 3. Gitパッケージ（`packages/git/`）
 
-#### Gitモジュール（`src/core/git/`）
+**目的**: Gitコマンド実行と抽象化
 
-ソース: [src/core/git/](https://github.com/aku11i/phantom/blob/main/src/core/git/)
+**主要コンポーネント**:
+- `src/executor.ts` - メインGitコマンドエグゼキュータ
+- `src/libs/` - 個別のGit操作ラッパー
+  - `add-worktree.ts`
+  - `attach-worktree.ts`
+  - `branch-exists.ts`
+  - `get-current-branch.ts`
+  - `get-git-root.ts`
+  - `list-worktrees.ts`
+  - `remove-worktree.ts`
 
-**構造**:
-```
-git/
-├── executor.ts          # メインGitコマンドエグゼキューター
-└── libs/               # Git操作ラッパー
-    ├── add-worktree.ts
-    ├── attach-worktree.ts
-    ├── branch-exists.ts
-    ├── get-current-branch.ts
-    ├── get-git-root.ts
-    └── list-worktrees.ts
-```
-
-**Gitエグゼキューター**:
+**Gitエグゼキュータ**:
 ```typescript
 class GitExecutor {
   execute(args: string[]): Result<string>;
@@ -205,74 +183,33 @@ class GitExecutor {
 }
 ```
 
-**Gitライブラリ**:
-各ライブラリは特定のGit操作をラップします：
-- `addWorktree()` - 新しいworktreeを作成
-- `getCurrentBranch()` - アクティブブランチを取得
-- `getGitRoot()` - リポジトリルートを検索
-- `listWorktrees()` - すべてのworktreeをリスト表示
-
-#### Processモジュール（`src/core/process/`）
-
-ソース: [src/core/process/](https://github.com/aku11i/phantom/blob/main/src/core/process/)
-
-**ファイル**:
-- `spawn.ts` - コアプロセス生成
-- `exec.ts` - コマンド実行
-- `shell.ts` - インタラクティブシェル
-- `errors.ts` - プロセスエラー
-
-**主要型**:
-```typescript
-interface SpawnOptions {
-  cwd?: string;
-  env?: Record<string, string>;
-  stdio?: StdioOptions;
-}
-```
-
 **責任**:
-- 安全なプロセス生成
-- I/Oストリーム管理
-- シグナル処理
-- エラー伝播
+- Gitコマンドの安全な実行
+- Git出力の解析
+- Gitエラーの処理
+- 型安全なGit操作の提供
 
-#### パス管理（`src/core/paths.ts`）
+### 4. パッケージ統合
 
-ソース: [src/core/paths.ts](https://github.com/aku11i/phantom/blob/main/src/core/paths.ts)
+統合パッケージ（GitHub、MCP）の役割：
 
-**関数**:
-- `getWorktreeBasePath()` - phantomのベースディレクトリ
-- `getWorktreePath()` - phantomへのフルパス
-- `ensureWorktreeDirectory()` - ディレクトリを作成
-
-**パス構造**:
-```
-/tmp/phantom/
-└── <repo-name>/
-    ├── <phantom-1>/
-    ├── <phantom-2>/
-    └── <phantom-3>/
-```
-
-#### Typesモジュール（`src/core/types/`）
-
-ソース: [src/core/types/](https://github.com/aku11i/phantom/blob/main/src/core/types/)
-
-**ファイル**:
-- `result.ts` - Result型実装
-
-**Result型**:
 ```typescript
-type Result<T, E = Error> = 
-  | { ok: true; value: T }
-  | { ok: false; error: E }
+// @aku11i/phantom-github
+export async function githubCheckout(options: {
+  number: string;
+  base?: string;
+}): Result<CheckoutResult>
 
-namespace Result {
-  function ok<T>(value: T): Result<T>;
-  function error<E>(error: E): Result<never, E>;
-}
+// @aku11i/phantom-mcp
+export function createMcpServer(): McpServer
 ```
+
+### 5. 共有ユーティリティ
+
+`@aku11i/phantom-shared`パッケージ：
+- Result型（エラーハンドリング）
+- 共通のユーティリティ関数
+- 共有型定義
 
 ## モジュール通信パターン
 
@@ -315,164 +252,189 @@ graph LR
 2. **コアレイヤー**: 解析されたデータ → ドメインオブジェクト
 3. **CLIレイヤー**: ドメインオブジェクト → ユーザー出力
 
-## モジュール境界とルール
+## パッケージ境界とルール
 
 ### 1. 依存関係ルール
 
-- **下向きのみ**: 上位レイヤーは下位レイヤーに依存
-- **上向きなし**: コアはCLIからインポートしない
-- **循環なし**: 構造により強制
+- **パッケージ間の明確な境界**: 各パッケージは独立した責任を持つ
+- **依存関係の方向**: CLI → コア/統合パッケージ → 共有パッケージ
+- **循環依存の禁止**: pnpmワークスペースが強制
+- **ランタイム依存の最小化**: コアパッケージはゼロ依存
 
 ### 2. インターフェース境界
 
-各モジュールは明確なインターフェースを公開します：
+各パッケージは明確なパブリックAPIを公開します：
 
 ```typescript
-// 良い: 明確なモジュールインターフェース
+// 良い: 明確なパッケージインターフェース
+// @aku11i/phantom-core
 export function createWorktree(
   name: string, 
   branch?: string
 ): Result<WorktreeInfo>
 
-// 悪い: 内部を公開
+// 悪い: 内部実装を公開
 export function executeGitCommand(
   args: string[]
-): ChildProcess  // Node.js型を公開しない
+): ChildProcess  // 内部実装の詳細を公開しない
 ```
 
 ### 3. 型境界
 
-- コアレイヤーのドメイン型
-- CLIレイヤーにとどまるCLI型
-- `types/`モジュールの共有型
+- 各パッケージが独自の型を定義
+- 共有型は`@aku11i/phantom-shared`に配置
+- パッケージ間の型の依存関係を最小化
 
 ## テスト構造
 
-テストファイルはソースと同じ場所に配置されます：
+テストファイルは各パッケージ内のソースファイルと同じ場所に配置されます：
 
 ```
-src/
+packages/
 ├── core/
-│   ├── worktree/
-│   │   ├── create.ts
-│   │   ├── create.test.ts    # ユニットテスト
-│   │   ├── delete.ts
-│   │   └── delete.test.ts
-│   └── git/
+│   └── src/
+│       ├── worktree/
+│       │   ├── create.ts
+│       │   ├── create.test.ts    # ユニットテスト
+│       │   ├── delete.ts
+│       │   └── delete.test.ts
+├── git/
+│   └── src/
 │       ├── executor.ts
 │       └── executor.test.ts
+└── cli/
+    └── src/
+        └── handlers/
+            ├── create.ts
+            └── create.test.ts
 ```
 
 **テストパターン**:
+- Node.jsのネイティブテストランナーを使用
 - 外部依存関係をモック
-- 純粋関数を直接テスト
-- ワークフローの統合テスト
+- 各パッケージを独立してテスト
+- E2Eテストは最小限に
 
-## モジュールの責任
+## パッケージの責任
 
 ### 明確な分離
 
-| モジュール | 責任 | 責任ではない |
+| パッケージ | 責任 | 責任ではない |
 |--------|----------------|-------------------|
-| CLIハンドラー | ユーザーインタラクション | ビジネスロジック |
-| Core Worktree | Phantomライフサイクル | Gitコマンド |
-| Gitモジュール | Git実行 | ビジネスルール |
-| Processモジュール | プロセス生成 | コマンドロジック |
-| Typesモジュール | 共有型 | 実装 |
+| @aku11i/phantom-cli | CLIインターフェース、コマンドハンドリング | ビジネスロジック |
+| @aku11i/phantom-core | コアビジネスロジック、設定管理 | 外部API呼び出し |
+| @aku11i/phantom-git | Git操作の抽象化 | ビジネスルール |
+| @aku11i/phantom-github | GitHub API統合 | 汎用Git操作 |
+| @aku11i/phantom-mcp | MCPサーバー実装 | CLIロジック |
+| @aku11i/phantom-process | プロセス管理 | アプリケーションロジック |
+| @aku11i/phantom-shared | 共有ユーティリティ、型 | 具体的な実装 |
 
 ### 単一責任の例
 
-**良い - 単一責任**:
+**良い - パッケージごとの単一責任**:
 ```typescript
-// validate.ts - 検証のみ
+// @aku11i/phantom-core - ビジネスロジックのみ
 export function validateWorktreeName(name: string): Result<void>
 
-// create.ts - 作成のみ
-export function createWorktree(name: string): Result<WorktreeInfo>
+// @aku11i/phantom-git - Git操作のみ
+export function addWorktree(path: string, branch?: string): Result<void>
+
+// @aku11i/phantom-cli - UI処理のみ
+export function formatWorktreeList(worktrees: WorktreeInfo[]): string
 ```
 
-**悪い - 複数の責任**:
+**悪い - 責任の混在**:
 ```typescript
-// 関心事を混在させない
-export function createAndValidateWorktree(
+// コアパッケージにUI関心事を混ぜない
+export function createWorktreeWithProgress(
   name: string,
-  showOutput: boolean  // コアにUIの関心事！
+  onProgress: (msg: string) => void  // UI関心事！
 ): Result<WorktreeInfo>
 ```
 
 ## インポートガイドライン
 
-### 1. インポート順序
+### 1. パッケージ間のインポート
 
 ```typescript
 // 1. Node.js組み込み
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 
-// 2. 外部依存関係（ランタイムにはなし）
+// 2. 外部パッケージ（統合パッケージのみ）
+import { Octokit } from "@octokit/rest";
 
-// 3. 内部 - 絶対パス
-import { Result } from "../types/result.js";
+// 3. Phantomパッケージ
+import { createWorktree } from "@aku11i/phantom-core";
+import { executeGit } from "@aku11i/phantom-git";
+import { Result, isErr } from "@aku11i/phantom-shared";
 
 // 4. 内部 - 相対パス
-import { validateWorktreeName } from "./validate.js";
+import { formatOutput } from "./format.js";
 ```
 
-### 2. バレルエクスポート
+### 2. パッケージエクスポート
 
-バレルエクスポート（index.ts）を避ける理由：
-- インポートを明示的に保つ
-- ツリーシェイキングを改善
-- 循環依存を減らす
+各パッケージは`package.json`の`exports`フィールドで明示的にエクスポート：
+```json
+{
+  "exports": {
+    ".": "./dist/index.js",
+    "./worktree": "./dist/worktree/index.js"
+  }
+}
+```
 
 ### 3. ファイル拡張子
 
-常に`.js`拡張子を含める：
+TypeScriptでも常に`.js`拡張子を使用（ESM要件）：
 ```typescript
-// 正しい - ESMは拡張子を必要とする
+// 正しい - TypeScriptでも.js拡張子
 import { createWorktree } from "./create.js";
 
-// 間違い - ランタイムで失敗する
-import { createWorktree } from "./create";
+// 間違い - ビルド後に失敗する
+import { createWorktree } from "./create.ts";
 ```
 
-## 将来のモジュールに関する考慮事項
+## 将来のパッケージに関する考慮事項
 
-### 潜在的な新しいモジュール
+### 潜在的な新しいパッケージ
 
-1. **Configモジュール**
-   - ユーザー設定
-   - リポジトリ設定
-   - デフォルト値
-
-2. **Pluginモジュール**
-   - プラグインローディング
+1. **@aku11i/phantom-plugin**
+   - プラグインシステム
    - フック管理
    - APIサーフェス
 
-3. **Telemetryモジュール**
+2. **@aku11i/phantom-telemetry**
    - 使用状況メトリクス
    - パフォーマンストラッキング
    - エラーレポート
 
-### モジュール原則
+3. **@aku11i/phantom-ui**
+   - インタラクティブUI
+   - プログレスバー
+   - カラー出力
 
-新しいモジュールを追加する際：
+### パッケージ作成原則
 
-1. **単一目的**: 明確な責任が1つ
-2. **明確なインターフェース**: 明確に定義されたパブリックAPI
-3. **テスト可能**: 可能な限り純粋関数
-4. **文書化**: 明確なモジュールドキュメント
-5. **一貫性**: 既存のパターンに従う
+新しいパッケージを追加する際：
+
+1. **独立性**: 他のパッケージから独立して機能
+2. **単一責任**: 明確に定義された1つの目的
+3. **ゼロ依存**: 可能な限り外部依存を避ける
+4. **型安全**: TypeScriptで完全に型付け
+5. **テスト**: 包括的なユニットテスト
+6. **ドキュメント**: 明確なREADMEとAPI文書
 
 ## まとめ
 
-Phantomのモジュール構造は以下を提供します：
+Phantomのmonorepo構造は以下を提供します：
 
-1. **明確な境界**: 明確に定義されたレイヤーと責任
-2. **保守性**: コードの検索と変更が簡単
-3. **テスト可能性**: 明確なインターフェースを持つ分離されたモジュール
-4. **スケーラビリティ**: 新機能が自然に適合
-5. **型安全性**: 全体を通じた強い型付け
+1. **パッケージの独立性**: 各パッケージが独立してテスト・公開可能
+2. **明確な境界**: パッケージ間の依存関係が明示的
+3. **保守性**: 責任が明確に分離されたコードベース
+4. **スケーラビリティ**: 新パッケージの追加が容易
+5. **パフォーマンス**: 最小限の依存関係で高速な実行
+6. **型安全性**: TypeScriptによる完全な型サポート
 
-モジュラーアーキテクチャにより、プロジェクトが成長してもコードベースがクリーンで理解しやすく、拡張可能なままであることが保証されます。
+このアーキテクチャにより、Phantomは成長と進化を続けながら、クリーンで理解しやすく、高性能なツールであり続けることができます。

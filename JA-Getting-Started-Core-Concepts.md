@@ -56,10 +56,21 @@ graph LR
 ### Phantomの保存場所
 
 デフォルトでは、phantomは以下に保存されます：
-- **macOS/Linux**: `/tmp/phantom/<repo-name>/<phantom-name>`
-- **カスタム**: 環境変数で設定可能（将来の機能）
+- **デフォルト**: `.git/phantom/worktrees/<phantom-name>`
+- **カスタム**: `phantom.config.json`の`worktreesDirectory`で設定可能
 
-ソース: [src/core/paths.ts#L19-L26](https://github.com/aku11i/phantom/blob/main/src/core/paths.ts#L19-L26)
+例：
+```
+your-project/
+├── .git/
+│   └── phantom/
+│       └── worktrees/
+│           ├── feature-1/
+│           ├── bugfix-2/
+│           └── review-pr-3/
+├── src/
+└── phantom.config.json
+```
 
 ## コマンドの概念
 
@@ -75,6 +86,25 @@ phantom create <name> [branch]
 - **branch**: phantomのベースとなるオプションのブランチ
   - 省略した場合、現在のブランチを使用
   - ローカルまたはリモートブランチ可能
+
+オプション：
+- `--copy-file <file>`: ファイルを新しいphantomにコピー
+- `--run <command>`: phantom作成後にコマンドを実行
+
+### Attachコマンド
+
+既存のブランチに新しいphantomを作成：
+
+```bash
+phantom attach <name> <branch>
+```
+
+- **name**: phantomのユニークな識別子
+- **branch**: アタッチする既存のブランチ
+
+`create`との違い：
+- `create`: 新しいブランチを作成する可能性がある
+- `attach`: 常に既存のブランチを使用
 
 ### Deleteコマンド
 
@@ -137,11 +167,35 @@ phantom where <name>
 - スクリプティングに便利
 - 他のツールと一緒に使用可能
 
+### GitHubコマンド
+
+GitHubのPRやissueを直接チェックアウト：
+
+```bash
+phantom github checkout <pr-or-issue-number>
+```
+
+- GitHub CLI（`gh`）が必要
+- PRの場合、ブランチを取得
+- issueの場合、新しいブランチを作成
+
+### MCPコマンド
+
+AIアシスタント向けMCPサーバーを管理：
+
+```bash
+phantom mcp start    # MCPサーバーを起動
+phantom mcp stop     # MCPサーバーを停止
+phantom mcp restart  # MCPサーバーを再起動
+```
+
+- Model Context Protocolサポート
+- Claude DesktopやCursorと統合
+- AIがphantomを管理できるように
+
 ## アーキテクチャの概念
 
 ### Result型パターン
-
-ソース: [src/core/types/result.ts](https://github.com/aku11i/phantom/blob/main/src/core/types/result.ts)
 
 Phantomは関数型エラーハンドリングパターンを使用：
 
@@ -157,21 +211,29 @@ type Result<T, E = Error> =
 - 予期しない例外なし
 - 明確な成功/失敗パス
 
-### レイヤードアーキテクチャ
+### Monorepoアーキテクチャ
 
-1. **CLIレイヤー**: ユーザーインターフェースとコマンド解析
-2. **コアレイヤー**: ビジネスロジックと操作
-3. **Gitレイヤー**: Gitコマンド実行
-4. **システムレイヤー**: ファイルシステムとプロセス管理
+Phantomはpnpmワークスペースを使用した7つのパッケージから構成されています：
 
-### モジュールの分離
+1. **@aku11i/phantom-cli**: CLIインターフェース
+2. **@aku11i/phantom-core**: コアビジネスロジック
+3. **@aku11i/phantom-git**: Git操作
+4. **@aku11i/phantom-github**: GitHub統合
+5. **@aku11i/phantom-mcp**: MCPサーバー
+6. **@aku11i/phantom-process**: プロセス管理
+7. **@aku11i/phantom-shared**: 共有ユーティリティ
 
-各モジュールには単一の責任があります：
+### パッケージの責任
 
-- **worktree/**: Phantomライフサイクル管理
-- **git/**: Git操作ラッパー
-- **process/**: コマンド実行
-- **paths/**: パス解決と管理
+各パッケージには明確な責任があります：
+
+- **cli**: コマンドハンドリングとユーザーI/O
+- **core**: Phantomライフサイクルと設定管理
+- **git**: Gitコマンドの実行と解析
+- **github**: GitHub APIとのインタラクション
+- **mcp**: AIアシスタントツールの提供
+- **process**: 子プロセスの管理
+- **shared**: 共通型とユーティリティ
 
 ## エラーハンドリング
 
@@ -253,6 +315,29 @@ phantom delete hotfix
 
 ## 高度な概念
 
+### 設定システム
+
+`phantom.config.json`を使用してPhantomの動作をカスタマイズ：
+
+```json
+{
+  "worktreesDirectory": "../phantoms",
+  "postCreate": {
+    "copyFiles": [".env", ".env.local"],
+    "commands": ["npm install", "npm run build"]
+  },
+  "preDelete": {
+    "commands": ["docker-compose down"]
+  }
+}
+```
+
+設定オプション：
+- **worktreesDirectory**: phantomの保存先をカスタマイズ
+- **postCreate.copyFiles**: phantom作成時に自動コピーするファイル
+- **postCreate.commands**: phantom作成後に実行するコマンド
+- **preDelete.commands**: phantom削除前に実行するコマンド
+
 ### 並列実行
 
 複数のphantomで同時にコマンドを実行：
@@ -313,38 +398,65 @@ phantom exec test-node-20 "nvm use 20 && npm test"
 phantom exec test-node-22 "nvm use 22 && npm test"
 ```
 
-### AIエージェントの分離
+### AIエージェント統合
+
+MCPサーバーを使用してAIアシスタントがphantomを管理：
 
 ```bash
-# AIコーディング用の隔離環境を作成
-phantom create ai-session-1
-phantom create ai-session-2
+# MCPサーバーを起動
+phantom mcp start
 
-# 各AIエージェントは独立して作業
-# 並列セッション間での競合なし
+# AIアシスタントが使用できるツール：
+# - phantom_create_worktree
+# - phantom_list_worktrees
+# - phantom_delete_worktree
+# - phantom_github_checkout
+```
+
+Claude DesktopやCursorでの設定：
+```json
+{
+  "mcpServers": {
+    "phantom": {
+      "command": "phantom",
+      "args": ["mcp", "start"]
+    }
+  }
+}
 ```
 
 ### レビューワークフロー
 
+GitHub統合を使用したレビュー：
+
+```bash
+# GitHub PRを直接チェックアウト
+phantom github checkout 123
+phantom github checkout 124
+phantom github checkout 125
+
+# 各PRをテスト
+phantom exec phantom-pr-123 "npm test"
+phantom shell phantom-pr-124  # インタラクティブレビュー
+```
+
+古い方法（手動）：
 ```bash
 # 複数のPRを同時にレビュー
 for pr in 123 124 125; do
     phantom create "review-pr-$pr" "origin/pr/$pr"
 done
-
-# 各PRをチェック
-phantom exec review-pr-123 "npm run lint"
-phantom shell review-pr-124  # インタラクティブレビュー
 ```
 
 ## まとめ
 
-Phantomは以下によりGit worktree管理を簡素化します：
+Phantom v2.0は以下によりGit worktree管理を革新します：
 
-1. 直感的なコマンドの提供
-2. 複雑なGit操作の抽象化
-3. 並列ワークフローの有効化
-4. リポジトリの整合性の維持
-5. モダンな開発プラクティスのサポート
+1. **直感的なコマンド**: 複雑なGit操作をシンプルに
+2. **Monorepoアーキテクチャ**: モジュラーで拡張可能
+3. **AI統合**: MCPを通じたAIアシスタントサポート
+4. **GitHub統合**: PRやissueの直接チェックアウト
+5. **柔軟な設定**: プロジェクト固有のワークフローをサポート
+6. **ゼロ依存**: 高速でセキュアな実行
 
-これらのコアコンセプトを理解することで、開発生産性を向上させるためにPhantomを効果的に活用できます。
+これらのコアコンセプトを理解することで、モダンな開発ワークフローでPhantomを最大限に活用できます。

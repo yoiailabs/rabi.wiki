@@ -10,9 +10,7 @@
 
 #### TypeScript
 
-ソース: [package.json#L48](https://github.com/aku11i/phantom/blob/main/package.json#L48)
-
-- **バージョン**: 5.8.0-dev（ネイティブプレビュー機能を使用）
+- **バージョン**: 5.8.3
 - **ターゲット**: ES2023
 - **モジュールシステム**: ESモジュール（ESM）
 - **型チェック**: Strictモード有効
@@ -34,45 +32,59 @@
   - ネイティブモジュールモッキング
   - 子プロセス管理
 
-### ランタイム依存関係ゼロ
+### ランタイム依存関係
 
-ソース: [package.json#L50](https://github.com/aku11i/phantom/blob/main/package.json#L50)
+Phantomのコアパッケージは**ランタイム依存関係ゼロ**を維持しています。ただし、統合パッケージには必要最小限の依存関係があります：
 
-Phantomには**ランタイム依存関係がありません**。これにより以下が実現されます：
-- より高速なインストール
-- より小さなパッケージサイズ
-- より良いセキュリティ態勢
-- 簡素化されたデプロイメント
+#### コアパッケージ（ゼロ依存）
+- `@aku11i/phantom-cli`
+- `@aku11i/phantom-core`
+- `@aku11i/phantom-git`
+- `@aku11i/phantom-process`
+- `@aku11i/phantom-shared`
+
+#### 統合パッケージ
+- `@aku11i/phantom-github`:
+  - `@octokit/rest`: GitHub API統合
+- `@aku11i/phantom-mcp`:
+  - `@modelcontextprotocol/sdk`: MCP実装
+  - `zod`: スキーマ検証
+
+このアプローチにより：
+- コア機能は高速でセキュア
+- オプション機能は必要に応じて有効化
+- 最小限の攻撃面
 
 ## ビルドツール
 
-### esbuild
+### tsup
 
-ソース: [build.ts](https://github.com/aku11i/phantom/blob/main/build.ts)
-
-- **目的**: 高速JavaScript/TypeScriptバンドラー
-- **バージョン**: 0.24.2
-- **用途**: CLI実行可能ファイルのビルド
+- **目的**: TypeScriptバンドラー（esbuildベース）
+- **バージョン**: 8.3.5
+- **用途**: 各パッケージのビルド
 
 ビルド設定：
 ```typescript
 {
-  bundle: true,
-  minify: false,  // デバッグ用に読みやすく保つ
+  entry: ["src/index.ts"],
+  format: ["esm"],
   platform: "node",
   target: "node22",
-  format: "esm",
-  sourcemap: true
+  sourcemap: true,
+  clean: true,
+  dts: true  // 型定義ファイルを生成
 }
 ```
 
-### TypeScript Native Preview
+### pnpm workspaces
 
-ソース: [package.json#L46](https://github.com/aku11i/phantom/blob/main/package.json#L46)
-
-- **パッケージ**: `@typescript/native-preview`
-- **目的**: 実験的なTypeScript機能へのアクセス
-- **利点**: 最新の言語機能とパフォーマンス改善
+- **目的**: Monorepo管理
+- **設定**: `pnpm-workspace.yaml`
+- **パッケージ**:
+  ```yaml
+  packages:
+    - "packages/*"
+  ```
 
 ## コード品質ツール
 
@@ -112,24 +124,36 @@ Phantomには**ランタイム依存関係がありません**。これにより
 
 ### pnpm
 
-ソース: [package.json#L37](https://github.com/aku11i/phantom/blob/main/package.json#L37)
-
 - **バージョン**: 10.8.1以上
-- **目的**: 高速でディスクスペース効率的なパッケージマネージャー
+- **目的**: Monorepoパッケージ管理
+
+#### Monorepo構造
+```
+phantom/
+├── packages/
+│   ├── cli/
+│   ├── core/
+│   ├── git/
+│   ├── github/
+│   ├── mcp/
+│   ├── process/
+│   └── shared/
+├── package.json
+├── pnpm-workspace.yaml
+└── pnpm-lock.yaml
+```
 
 利点：
-- 効率的な依存関係ストレージ
-- 厳密な依存関係解決
-- より高速なインストール
-- より良いモノレポサポート
+- ワークスペース間の自動リンク
+- 共有依存関係の最適化
+- 並列ビルドサポート
+- 厳密な依存関係バージョン管理
 
 ## 開発依存関係
 
 ### 型定義
 
-ソース: [package.json#L45](https://github.com/aku11i/phantom/blob/main/package.json#L45)
-
-- **@types/node**: v22.10.2
+- **@types/node**: v22.10.7
   - Node.js API型定義
   - TypeScript IntelliSenseを有効化
 
@@ -140,6 +164,12 @@ Phantomには**ランタイム依存関係がありません**。これにより
 - ネイティブモジュールモッキング
 - 組み込みアサーション
 - 並列テスト実行
+
+### 追加の開発ツール
+
+- **concurrently**: 並列タスク実行
+- **tsx**: TypeScript実行（開発時）
+- **terser**: ビルド最適化
 
 ## バージョン管理とコラボレーション
 
@@ -163,15 +193,23 @@ Phantomには**ランタイム依存関係がありません**。これにより
 
 ### GitHub Actions
 
-ソース: [.github/workflows/](https://github.com/aku11i/phantom/blob/main/.github/workflows/)
-
-ワークフロー設定：
+ワークフロー：
 - **Node.jsバージョン**: v22、v24
 - **オペレーティングシステム**: Linux、macOS、Windows
-- **品質チェック**:
-  - リンティング（Biome）
-  - 型チェック（TypeScript）
-  - ユニットテスト（Node.jsテストランナー）
+
+#### ビルドプロセス
+```yaml
+- pnpm install
+- pnpm build        # 全パッケージをビルド
+- pnpm typecheck   # 型チェック
+- pnpm lint        # Biome lint
+- pnpm test        # 全テストを実行
+```
+
+#### リリースプロセス
+- 自動バージョニング
+- npm公開（全パッケージ）
+- GitHub Releasesへの公開
 
 ## アーキテクチャパターン
 
@@ -198,27 +236,38 @@ Phantomには**ランタイム依存関係がありません**。これにより
 
 ## ファイルシステム構造
 
-### モジュール編成
+### パッケージ編成
 
 ```
-src/
-├── bin/              # エントリーポイント（ESM）
-├── cli/              # CLIレイヤー
-│   ├── handlers/     # コマンド実装
-│   └── output.ts     # 出力フォーマット
-└── core/             # ビジネスロジック
-    ├── worktree/     # Worktree操作
-    ├── git/          # Git抽象化
-    ├── process/      # プロセス管理
-    └── types/        # 型定義
+packages/
+├── cli/              # @aku11i/phantom-cli
+│   ├── src/
+│   │   ├── bin/      # CLIエントリーポイント
+│   │   └── handlers/ # コマンドハンドラー
+│   └── dist/
+├── core/             # @aku11i/phantom-core
+│   ├── src/
+│   │   ├── worktree/ # Worktree管理
+│   │   └── config/   # 設定管理
+│   └── dist/
+├── git/              # @aku11i/phantom-git
+│   ├── src/
+│   │   └── libs/     # Git操作
+│   └── dist/
+├── github/           # @aku11i/phantom-github
+├── mcp/              # @aku11i/phantom-mcp
+├── process/          # @aku11i/phantom-process
+└── shared/           # @aku11i/phantom-shared
 ```
 
 ### ビルド出力
 
+各パッケージは独自の`dist/`ディレクトリを持ちます：
 ```
-dist/
-├── phantom.js        # メイン実行可能ファイル
-└── phantom.js.map    # ソースマップ
+packages/cli/dist/
+├── index.js          # メインエクスポート
+├── index.d.ts        # 型定義
+└── index.js.map      # ソースマップ
 ```
 
 ## パフォーマンス特性
@@ -280,23 +329,35 @@ dist/
 
 ## 将来のテクノロジーに関する考慮事項
 
+### 実装済み機能
+
+1. **設定管理** ✅
+   - `phantom.config.json`サポート
+   - Zodによるスキーマ検証
+   - 型安全な設定
+
+2. **AI統合** ✅
+   - MCP（Model Context Protocol）サポート
+   - AIアシスタント向けツール
+
+3. **GitHub統合** ✅
+   - PR/Issueの直接チェックアウト
+   - GitHub API統合
+
 ### 潜在的な追加機能
 
-1. **設定管理**
-   - 設定ファイル用のTOML/YAML
-   - 環境変数サポート
+1. **プラグインシステム**
+   - 動的パッケージローディング
+   - サードパーティ拡張
 
-2. **プラグインシステム**
-   - 動的モジュールローディング
-   - 拡張用API
-
-3. **パフォーマンス監視**
+2. **パフォーマンス監視**
    - OpenTelemetry統合
-   - メトリクス収集
+   - 使用状況メトリクス
 
-4. **追加言語サポート**
-   - パフォーマンスクリティカルな部分にRust
-   - プラグイン用WebAssembly
+3. **追加の統合**
+   - GitLab API
+   - Bitbucket API
+   - その他のVCSプラットフォーム
 
 ### テクノロジー原則
 
@@ -328,12 +389,13 @@ dist/
 
 ## まとめ
 
-Phantomのテクノロジースタックは以下を提供するよう慎重に選択されています：
+Phantom v2.0のテクノロジースタックは以下を提供するよう設計されています：
 
-1. **パフォーマンス**: 高速実行と最小限のオーバーヘッド
-2. **信頼性**: 型安全性と包括的なテスト
-3. **シンプルさ**: ランタイム依存関係ゼロ
-4. **開発者体験**: モダンなツーリングとプラクティス
-5. **保守性**: クリーンなアーキテクチャとコード品質
+1. **モジュラー性**: Monorepoによる明確なパッケージ分離
+2. **パフォーマンス**: コアパッケージのゼロ依存による高速実行
+3. **拡張性**: 統合パッケージによる機能追加
+4. **型安全性**: TypeScriptとZodによる堅牢な型システム
+5. **開発者体験**: モダンなツーリングとワークフロー
+6. **保守性**: 明確な責任分離とテスト可能性
 
-TypeScript、Node.js、モダンなビルドツールの組み合わせにより、Gitワークフローの生産性を向上させる堅牢で高性能なCLIツールが作成されます。
+Monorepoアーキテクチャ、TypeScript、pnpmワークスペースの組み合わせにより、拡張可能で保守しやすく、高性能なGit worktree管理ツールが実現されています。
