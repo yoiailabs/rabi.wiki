@@ -35,7 +35,17 @@ phantom shell my-feature
 
 ## Installation
 
-### Global Installation (Recommended)
+### Homebrew Installation (Recommended)
+
+```bash
+# Using Homebrew (macOS/Linux)
+brew install aku11i/tap/phantom
+
+# Verify installation
+phantom --version
+```
+
+### Alternative: Global Installation
 
 ```bash
 # Using npm

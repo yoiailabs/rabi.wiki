@@ -35,7 +35,17 @@ phantom shell my-feature
 
 ## インストール
 
-### グローバルインストール（推奨）
+### Homebrewインストール（推奨）
+
+```bash
+# Homebrewを使用（macOS/Linux）
+brew install aku11i/tap/phantom
+
+# インストール確認
+phantom --version
+```
+
+### 代替方法：グローバルインストール
 
 ```bash
 # npmを使用
