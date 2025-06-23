@@ -392,9 +392,9 @@ gh repo view
 
 Now that you understand the basics:
 
-1. **Explore Integration**: Check out [GitHub Integration](GitHub-Integration.md) for PR workflows
-2. **AI Assistance**: Set up [AI Integration](AI-Integration.md) for enhanced development
-3. **Advanced Config**: Learn more in [Configuration Guide](Configuration.md)
-4. **Architecture**: Understand the system in [Architecture](Architecture.md)
+1. **Explore Integration**: Check out [GitHub Integration](https://github.com/aku11i/phantom/wiki/GitHub-Integration) for PR workflows
+2. **AI Assistance**: Set up [AI Integration](https://github.com/aku11i/phantom/wiki/AI-Integration) for enhanced development
+3. **Advanced Config**: Learn more in [Configuration Guide](https://github.com/aku11i/phantom/wiki/Configuration)
+4. **Architecture**: Understand the system in [Architecture](https://github.com/aku11i/phantom/wiki/Architecture)
 
 Start with simple use cases and gradually incorporate more advanced features as you become comfortable with the phantom workflow!

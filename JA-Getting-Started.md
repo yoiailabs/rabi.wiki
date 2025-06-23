@@ -392,9 +392,9 @@ gh repo view
 
 基本を理解したら：
 
-1. **統合機能を探索**: PRワークフローの[GitHub統合](GitHub-Integration.md)をチェック
-2. **AIアシスタント**: 強化された開発のために[AI統合](AI-Integration.md)をセットアップ
-3. **高度な設定**: [設定ガイド](Configuration.md)で詳細を学習
-4. **アーキテクチャ**: [アーキテクチャ](Architecture.md)でシステムを理解
+1. **統合機能を探索**: PRワークフローの[GitHub統合](https://github.com/aku11i/phantom/wiki/JA-GitHub-Integration)をチェック
+2. **AIアシスタント**: 強化された開発のために[AI統合](https://github.com/aku11i/phantom/wiki/JA-AI-Integration)をセットアップ
+3. **高度な設定**: [設定ガイド](https://github.com/aku11i/phantom/wiki/JA-Configuration)で詳細を学習
+4. **アーキテクチャ**: [アーキテクチャ](https://github.com/aku11i/phantom/wiki/JA-Architecture)でシステムを理解
 
 シンプルな使用例から始めて、phantomワークフローに慣れてきたら徐々により高度な機能を取り入れていきましょう！

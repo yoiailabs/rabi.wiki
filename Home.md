@@ -22,7 +22,7 @@
 ## Documentation
 
 ### 🚀 Getting Started
-**[Getting Started](Getting-Started.md)** - Complete guide from installation to advanced usage
+**[Getting Started](https://github.com/aku11i/phantom/wiki/Getting-Started)** - Complete guide from installation to advanced usage
 - Installation and setup
 - Core concepts and terminology  
 - Basic commands and workflows
@@ -30,28 +30,28 @@
 - Development setup for contributors
 
 ### ⚙️ Configuration
-**[Configuration](Configuration.md)** - Customize phantom behavior with `phantom.config.json`
+**[Configuration](https://github.com/aku11i/phantom/wiki/Configuration)** - Customize phantom behavior with `phantom.config.json`
 - Worktree directory configuration
 - Automatic file copying
 - Post-create and pre-delete hooks
 - Project-specific workflows
 
 ### 🐙 GitHub Integration  
-**[GitHub Integration](GitHub-Integration.md)** - Work seamlessly with GitHub PRs and issues
+**[GitHub Integration](https://github.com/aku11i/phantom/wiki/GitHub-Integration)** - Work seamlessly with GitHub PRs and issues
 - Direct PR/issue checkout
 - GitHub CLI integration
 - Review workflows
 - Team collaboration
 
 ### 🤖 AI Integration
-**[AI Integration](AI-Integration.md)** - Enhance development with AI assistants
+**[AI Integration](https://github.com/aku11i/phantom/wiki/AI-Integration)** - Enhance development with AI assistants
 - MCP (Model Context Protocol) setup
 - Claude Desktop and Cursor integration
 - AI-powered phantom management
 - Automated development workflows
 
 ### 🏗️ Architecture
-**[Architecture](Architecture.md)** - Technical overview and design principles
+**[Architecture](https://github.com/aku11i/phantom/wiki/Architecture)** - Technical overview and design principles
 - Technology stack and dependencies
 - Monorepo structure (7 packages)
 - Module relationships
@@ -101,4 +101,4 @@ phantom github checkout <pr-or-issue-number>  # Checkout PR/issue
 phantom mcp start  # Start MCP server for AI assistants
 ```
 
-For detailed documentation, explore the sections above or start with the [Getting Started Guide](Getting-Started.md).
+For detailed documentation, explore the sections above or start with the [Getting Started Guide](https://github.com/aku11i/phantom/wiki/Getting-Started).

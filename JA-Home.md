@@ -22,7 +22,7 @@
 ## ドキュメント
 
 ### 🚀 はじめに
-**[はじめに](JA-Getting-Started.md)** - インストールから高度な使用法まで完全ガイド
+**[はじめに](https://github.com/aku11i/phantom/wiki/JA-Getting-Started)** - インストールから高度な使用法まで完全ガイド
 - インストールとセットアップ
 - コアコンセプトと用語
 - 基本コマンドとワークフロー
@@ -30,28 +30,28 @@
 - 貢献者向け開発環境セットアップ
 
 ### ⚙️ 設定
-**[設定](JA-Configuration.md)** - `phantom.config.json`でphantomの動作をカスタマイズ
+**[設定](https://github.com/aku11i/phantom/wiki/JA-Configuration)** - `phantom.config.json`でphantomの動作をカスタマイズ
 - Worktreeディレクトリ設定
 - 自動ファイルコピー
 - 作成後・削除前フック
 - プロジェクト固有ワークフロー
 
 ### 🐙 GitHub統合  
-**[GitHub統合](JA-GitHub-Integration.md)** - GitHub PRとissueとのシームレスな連携
+**[GitHub統合](https://github.com/aku11i/phantom/wiki/JA-GitHub-Integration)** - GitHub PRとissueとのシームレスな連携
 - 直接PR/issueチェックアウト
 - GitHub CLI統合
 - レビューワークフロー
 - チームコラボレーション
 
 ### 🤖 AI統合
-**[AI統合](JA-AI-Integration.md)** - AIアシスタントで開発を強化
+**[AI統合](https://github.com/aku11i/phantom/wiki/JA-AI-Integration)** - AIアシスタントで開発を強化
 - MCP（Model Context Protocol）セットアップ
 - Claude DesktopとCursor統合
 - AI支援phantom管理
 - 自動化された開発ワークフロー
 
 ### 🏗️ アーキテクチャ
-**[アーキテクチャ](JA-Architecture.md)** - 技術概要と設計原則
+**[アーキテクチャ](https://github.com/aku11i/phantom/wiki/JA-Architecture)** - 技術概要と設計原則
 - 技術スタックと依存関係
 - Monorepo構造（7パッケージ）
 - モジュール関係
@@ -101,4 +101,4 @@ phantom github checkout <pr-or-issue-number>  # PR/issueをチェックアウト
 phantom mcp start  # AIアシスタント用MCPサーバーを起動
 ```
 
-詳細なドキュメントについては、上記のセクションを探索するか、[はじめにガイド](JA-Getting-Started.md)をご覧ください。
+詳細なドキュメントについては、上記のセクションを探索するか、[はじめにガイド](https://github.com/aku11i/phantom/wiki/JA-Getting-Started)をご覧ください。

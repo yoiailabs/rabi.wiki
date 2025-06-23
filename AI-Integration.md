@@ -404,7 +404,7 @@ cat ~/.cursor/mcp-config.json
 
 ## Next Steps
 
-- **Explore GitHub Integration**: Use [GitHub Integration](GitHub-Integration.md) with AI
+- **Explore GitHub Integration**: Use [GitHub Integration](https://github.com/aku11i/phantom/wiki/GitHub-Integration) with AI
 - **Advanced Configuration**: Set up project-specific AI workflows
 - **Team Adoption**: Share AI integration patterns with your team
 - **Feedback**: Report AI integration experiences to improve the tools

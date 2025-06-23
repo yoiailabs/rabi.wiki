@@ -404,7 +404,7 @@ cat ~/.cursor/mcp-config.json
 
 ## 次のステップ
 
-- **GitHub統合を探索**: [GitHub統合](GitHub-Integration.md)をAIと併用
+- **GitHub統合を探索**: [GitHub統合](https://github.com/aku11i/phantom/wiki/JA-GitHub-Integration)をAIと併用
 - **高度な設定**: プロジェクト固有のAIワークフローをセットアップ
 - **チーム採用**: AI統合パターンをチームと共有
 - **フィードバック**: AIツール改善のためのAI統合体験を報告
